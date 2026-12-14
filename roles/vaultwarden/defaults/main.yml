@@ -1,0 +1,4 @@
+work_dir: /opt/vaultwarden
+admin_email:
+vault_domain:
+vault_token:

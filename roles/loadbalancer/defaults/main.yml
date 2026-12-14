@@ -1,0 +1,25 @@
+---
+# Frontend settings.
+k8s_api_port: 6443
+
+# Backend settings.
+k8s_ingress_http_NodePort: 30080
+k8s_ingress_https_NodePort: 30443
+
+# Extra global vars
+haproxy_global_vars:
+  - master-worker
+  - tune.bufsize 32768
+
+kube_control_plane: []
+kube_workers: []
+
+# keepalived
+state: BACKUP
+router_id: 51
+priority: 100
+auth_pass: 17
+interface: eth0
+
+APISERVER_VIP: "192.168.10.253"
+APISERVER_MASK: "24"

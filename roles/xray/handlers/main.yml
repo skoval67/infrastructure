@@ -1,0 +1,7 @@
+- name: Restart xray
+  ansible.builtin.service:
+    name: xray
+    state: restarted
+
+- name: Apply iptables rules
+  ansible.builtin.shell: iptables -F XRAY_CHAIN && iptables-restore --noflush /etc/iptables.rules

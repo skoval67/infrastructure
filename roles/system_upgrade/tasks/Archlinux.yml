@@ -1,0 +1,27 @@
+---
+# tasks file for Archlinux osupgrade
+
+- name: Upgrade all packages
+  ansible.builtin.command:
+    argv:
+      - pacman
+      - -Syu
+      - --noconfirm
+  register: upgrade_result
+  until: upgrade_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Find orphaned packages
+  ansible.builtin.command:
+    argv:
+      - pacman
+      - -Qtdq
+  register: orphaned_packages
+  changed_when: false
+  failed_when: orphaned_packages.rc not in [0, 1]
+
+- name: Remove orphaned packages
+  ansible.builtin.command:
+    argv: "{{ ['pacman', '-Rns', '--noconfirm'] + orphaned_packages.stdout_lines }}"
+  when: orphaned_packages.stdout_lines | length > 0

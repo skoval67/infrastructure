@@ -1,0 +1,34 @@
+*filter
+
+# Default policies
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# Create a custom chain for Xray Reality
+:XRAY_CHAIN - [0:0]
+
+# Allow loopback
+-A INPUT -i lo -j ACCEPT
+
+# Allow established connections
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# Allow ICMP
+-A INPUT -p icmp -j ACCEPT
+
+# Allow SSH
+-A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+
+# Xray Reality whitelist
+{% for subnet in AllowedIPs %}
+-A XRAY_CHAIN -p tcp -s {{ subnet }} --dport 443 -m conntrack --ctstate NEW -m comment --comment "Xray-Reality" -j ACCEPT
+{% endfor %}
+
+# Connect the chain to the INPUT chain
+-A INPUT -p tcp --dport 443 -j XRAY_CHAIN
+
+# === Logging dropped traffic (optional) ===
+-A INPUT -m limit --limit 3/min --limit-burst 5 -j LOG --log-prefix "IPT-DROPPED: " --log-level 4
+
+COMMIT

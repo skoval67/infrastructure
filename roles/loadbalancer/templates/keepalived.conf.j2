@@ -1,0 +1,37 @@
+global_defs {
+    router_id LVS_DEVEL
+    enable_script_security
+    script_user haproxy
+}
+vrrp_script check_apiserver {
+  script "/etc/keepalived/check_apiserver.sh"
+  interval 3
+  weight 2
+  fall 10
+  rise 2
+}
+
+vrrp_instance VI_1 {
+    state {{ state }}
+    interface {{ interface }}
+    virtual_router_id {{ router_id }}
+    priority {{ priority }}
+    unicast_src_ip {{ ansible_host }}
+    unicast_peer {
+    {% for server in groups['loadbalancer'] %}
+    {% if hostvars[server].ansible_host != ansible_host %}
+    {{ hostvars[server].ansible_host }}
+    {% endif %}
+    {% endfor %}
+    }
+    authentication {
+        auth_type PASS
+        auth_pass {{ auth_pass }}
+    }
+    virtual_ipaddress {
+        {{ APISERVER_VIP }}/{{ APISERVER_MASK }}
+    }
+    track_script {
+        check_apiserver
+    }
+}

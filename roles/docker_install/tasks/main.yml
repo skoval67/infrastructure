@@ -1,0 +1,70 @@
+---
+# tasks file for docker_install
+- name: Install requirements
+  ansible.builtin.package:
+    name: "{{ requirements[ansible_facts.os_family] }}"
+    state: present
+    lock_timeout: 300
+    update_cache: true
+
+- name: Debian-specific tasks
+  when: ansible_facts.os_family == 'Debian'
+  block:
+    - name: Create apt keyrings directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Add Docker’s official GPG key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/debian/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker APT repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/docker.list
+        content: |
+          deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ ansible_facts.distribution_release }} stable
+        mode: "0644"
+
+- name: RedHat-specific tasks
+  when: ansible_facts.os_family == 'RedHat'
+  ansible.builtin.yum_repository:
+    name: docker-ce-stable
+    description: Docker CE Stable
+    baseurl: "https://download.docker.com/linux/centos/$releasever/$basearch/stable"
+    enabled: true
+    gpgcheck: true
+    repo_gpgcheck: false
+    gpgkey: https://download.docker.com/linux/centos/gpg
+    state: present
+
+- name: "Install Docker Engine, containerd, and Docker Compose"
+  ansible.builtin.package:
+    name: "{{ dpackages }}"
+    state: present
+    lock_timeout: 300
+    update_cache: true
+
+- name: Template docker daemon configuration file
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: "Enable docker service"
+  ansible.builtin.service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Init a new swarm
+  when: init_swarm
+  run_once: true
+  community.docker.docker_swarm:
+    state: present
+    advertise_addr: "{{ ifname }}"

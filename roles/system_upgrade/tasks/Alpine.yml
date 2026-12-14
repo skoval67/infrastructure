@@ -1,0 +1,28 @@
+---
+# tasks file for Alpine osupgrade
+
+- name: Update package index
+  ansible.builtin.command:
+    argv:
+      - apk
+      - update
+  changed_when: false
+
+- name: Upgrade all packages
+  ansible.builtin.command:
+    argv:
+      - apk
+      - upgrade
+      - --available
+  register: upgrade_result
+  until: upgrade_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Clean package manager cache
+  ansible.builtin.command:
+    argv:
+      - apk
+      - cache
+      - clean
+  changed_when: false

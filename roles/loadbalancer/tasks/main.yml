@@ -1,0 +1,46 @@
+---
+- name: Enable forwarding IPv4 traffic
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: '1'
+    sysctl_file: /etc/sysctl.d/ip_fwd.conf
+    sysctl_set: true
+  loop:
+    - net.ipv4.ip_forward
+    - net.ipv4.ip_nonlocal_bind
+
+- name: Ensure HAProxy and keepalived are installed.
+  ansible.builtin.apt:
+    name:
+      - haproxy
+      # - keepalived
+      - ipvsadm
+    state: present
+
+- name: Copy HAProxy configuration in place.
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    mode: "0644"
+    validate: haproxy -f %s -c
+  notify: Restart haproxy
+
+# - name: Copy keepalived configuration in place.
+#   ansible.builtin.template:
+#     src: "{{ item.name }}.j2"
+#     dest: /etc/keepalived/{{ item.name }}
+#     mode: "{{ item.mode }}"
+#   loop:
+#     - { name: keepalived.conf, mode: "0644" }
+#     - { name: check_apiserver.sh, mode: "0755" }
+#   notify: Restart keepalived
+#   tags: vip_master
+
+- name: Ensure HAProxy and keepalived are started and enabled on boot.
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - haproxy
+    # - keepalived

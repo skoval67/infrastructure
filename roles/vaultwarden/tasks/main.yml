@@ -1,0 +1,21 @@
+- name: Create directory
+  ansible.builtin.file:
+    path: "{{ work_dir }}/.vw-data"
+    state: directory
+    mode: '0755'
+
+- name: Create acme file
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ work_dir }}/acme.json"
+    force: false
+    mode: '0600'
+
+- name: Template config files
+  ansible.builtin.template:
+    src: docker-compose.yaml.j2
+    dest: "{{ work_dir }}/docker-compose.yaml"
+
+- name: Register compose file directory
+  community.docker.docker_compose_v2:
+    project_src: "{{ work_dir }}"

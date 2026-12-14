@@ -1,0 +1,29 @@
+---
+# tasks file for SUSE osupgrade
+
+- name: Refresh repositories and package metadata
+  ansible.builtin.command:
+    argv:
+      - zypper
+      - --non-interactive
+      - refresh
+  changed_when: false
+
+- name: Upgrade all packages
+  ansible.builtin.command:
+    argv:
+      - zypper
+      - --non-interactive
+      - update
+  register: upgrade_result
+  until: upgrade_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Clean package manager cache
+  ansible.builtin.command:
+    argv:
+      - zypper
+      - clean
+      - --all
+  changed_when: false

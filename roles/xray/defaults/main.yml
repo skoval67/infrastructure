@@ -1,0 +1,12 @@
+INSTALL_VERSION: v26.2.6
+XrayServerIP: "{{ ansible_host }}"
+id: ""
+publicKey: ""
+privateKey: ""
+serverName: google.com
+short_ids: []
+AllowedIPs: []
+requirements:
+  - unzip
+  - iptables
+  - logrotate

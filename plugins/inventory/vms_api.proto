@@ -1,0 +1,3826 @@
+syntax = "proto3"; 
+
+package cloudru.iaas.compute.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
+import "google/rpc/status.proto";
+import "google/rpc/code.proto";
+import "google/rpc/error_details.proto";
+
+option go_package = "git.sbercloud.tech/products/svp/terraform/public-api/go-genproto/cloudru/iaas/compute/v1;compute";
+ 
+// Параметры резервной копии.
+message Backup {
+
+  // Идентификатор резервной копии.
+  string id = 1 [
+    (google.api.field_behavior) = IDENTIFIER
+  ];
+
+  // Название резервной копии.
+  string name = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Описание резервной копии.
+  string description = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Идентификатор проекта.
+  string project_id = 4 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+  // Статус резервной копии.
+  BackupStatus status = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Тип резервной копии.
+  BackupType type = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры тегов.
+  repeated TagLite tags = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+
+  // Дата и время создания резервной копии.
+  google.protobuf.Timestamp created_at = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения резервной копии.
+  google.protobuf.Timestamp updated_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Основная информация о ресурсе, над которым сделана резервная копия.
+  BackupResourceLite resource = 10 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры плана резервного копирования.
+  ProtectionPlanLite protection_plan = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Размер резервной копии в Мб.
+  int64 size = 12 [
+    (google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время восстановления из резервной копии.
+  google.protobuf.Timestamp last_restore_time = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Срок хранения резервной копии.
+  int64 retention_policy = 14 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+} 
+
+message BackupResourceIdentifierSequence {
+  // Параметры ресурса (тип, id).
+  repeated BackupResourceIdentifier value = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Параметры ресурса (тип, id).
+message BackupResourceIdentifier {
+  // Идентификатор ресурса.
+  string resource_id = 1 [
+      (google.api.field_behavior) = REQUIRED
+    ];
+
+  // Тип ресурса (ВМ / диск).
+  string resource_type = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Параметры ресурса, над которым сделана резервная копия.
+message BackupResourceLite {
+  // Идентификатор ресурса.
+  string resource_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Тип ресурса (виртуальная машина или диск).
+  string resource_type = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Данные исходного ресурса.
+  string resource_state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Основная информация о резервной копии.
+message BackupLite {
+  // Идентификатор резервной копии.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название резервной копии.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус резервной копии.
+  string status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Статус резервной копии.
+enum BackupStatus {
+  BACKUP_STATUS_UNSPECIFIED = 0;
+  BACKUP_STATUS_CREATING = 1;
+  BACKUP_STATUS_CREATED = 2;
+  BACKUP_STATUS_ERROR_CREATING = 3;
+  BACKUP_STATUS_UPDATING = 4;
+  BACKUP_STATUS_ERROR = 5;
+  BACKUP_STATUS_DELETING = 6;
+  BACKUP_STATUS_ERROR_DELETING = 7;
+}
+
+// Типы резервного копирования.
+enum BackupType {
+  BACKUP_TYPE_UNSPECIFIED = 0;
+  BACKUP_TYPE_FULL = 1;
+  BACKUP_TYPE_INCREMENTAL = 2;
+} 
+
+service BackupService {
+
+  // Создание резервной копии.
+  rpc Create (CreateBackupRequest) returns (Operation);
+
+  // Получение информации о резервной копии.
+  rpc Get (GetBackupRequest) returns (Backup);
+
+  // Получение списка резервных копий.
+  rpc List (ListBackupsRequest) returns (ListBackupsResponse);
+
+  // Изменение резервной копии.
+  rpc Update (UpdateBackupRequest) returns (Operation );
+
+  // Удаление резервной копии.
+  rpc Delete (DeleteBackupRequest) returns (Operation );
+
+  // Получение списка операций по резервной копии.
+  rpc ListOperations (ListBackupOperationsRequest) returns (ListBackupOperationsResponse);
+
+  // Восстановление ресурса из резервной копии.
+  rpc Restore (RestoreBackupRequest) returns (Operation );
+}
+
+// Запрос на создание резервной копии.
+message CreateBackupRequest {
+  // Название резервной копии.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Описание резервной копии.
+  string description = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Идентификатор проекта.
+  string project_id = 3 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true];
+
+  // Перечень ресурсов, над которыми будет выполнено резервное копирование.
+  BackupResourceIdentifier resource = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Идентификатор плана резервного копирования.
+  string protection_plan_id = 6 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Запрос на получение информации о резервной копии.
+message GetBackupRequest{
+  // Идентификатор резервной копии.
+  string backup_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Запрос на получение списка резервных копий.
+message ListBackupsRequest{
+  // Идентификатор проекта.
+  string project_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Ответ на запрос по получению списка резервных копий.
+message ListBackupsResponse {
+  // Список резервных копий.
+  repeated Backup backups = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на изменение резервной копии.
+message UpdateBackupRequest{
+  // Идентификатор резервной копии.
+  string backup_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название резервной копии.
+  optional string name = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Описание резервной копии.
+  optional string description = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true];
+}
+
+// Запрос на удаление резервной копии.
+message DeleteBackupRequest{
+  // Идентификатор резервной копии.
+  string backup_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Запрос на получение списка операций.
+message ListBackupOperationsRequest {
+  // Идентификатор резервной копии.
+  string backup_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListBackupOperationsResponse {
+  // Список операций, выполненных над заданной резервной копией.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на восстановление ресурса из копии.
+message RestoreBackupRequest {
+  // Идентификатор резервной копии.
+  string backup_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Целевое состояние восстанавливаемого ресурса.
+  oneof target_config {
+    // Целевое состояние восстанавливаемого диска.
+    DiskRestoreConfig disk = 2 [(google.api.field_behavior) = OPTIONAL];
+    // Целевое состояние восстанавливаемой виртуальной машины.
+    VmRestoreConfig vm = 3 [(google.api.field_behavior) = OPTIONAL];
+  };
+}
+
+// Целевое состояние диска.
+message DiskRestoreConfig {
+  // Идентификатор исходного диска, используется только для восстановление ВМ.
+  string related_disk_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя нового диска.
+  string name = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Описание нового диска.
+  string description = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Тип нового диска.
+  DiskTypeIdentifier disk_type = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Целевое состояние виртуальной машины.
+message VmRestoreConfig {
+  // Имя новой виртуальной машины.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Описание новой виртуальной машины.
+  string description = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Идентификатор флейвора.
+  FlavorIdentifier flavor = 3  [(google.api.field_behavior) = REQUIRED];
+
+  // Целевое состояние дисков новой виртуальной машины.
+  repeated DiskRestoreConfig disks = 4  [(google.api.field_behavior) = OPTIONAL];
+
+  // Целевое состояние интерфейсов новой виртуальной машины.
+  repeated VmRestoreInterfaceConfig interfaces = 5  [(google.api.field_behavior) = OPTIONAL];
+}
+
+message VmRestoreInterfaceConfig {
+  // Имя интерфейса.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Идентификатор подсети.
+  SubnetIdentifier subnet = 2  [(google.api.field_behavior) = OPTIONAL];
+
+  // IP-адрес интерфейса.
+  string ip_address = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Тип интерфейса.
+  string type = 4 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Параметры группы безопасности.
+  SecurityGroupIdentifierSequence security_groups = 5  [(google.api.field_behavior) = OPTIONAL];
+
+  // Если выбрано true, сетевому интерфейсу будет назначен новый публичный IP-адрес.
+  optional bool new_external_ip = 6 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Прикрепляет существующий публичный IP-адрес к сетевому интерфейсу.
+  // Требуется указать идентификатор или название существующего IP-адреса.
+  ExternalIpIdentifier attach_external_ip = 7  [(google.api.field_behavior) = OPTIONAL];
+}
+
+ 
+
+// Параметры диска.
+message Disk {
+
+  // Идентификатор диска.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название диска.
+  string name = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание диска.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Размер диска.
+  int32 size = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // Признак диска только для чтения.
+  bool readonly = 7 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак общедоступного диска.
+  bool shared = 8 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак зашифрованного диска.
+  bool encrypted = 9 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак загрузочного диска.
+  bool bootable = 10 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = IMMUTABLE];
+
+  // Серийный номер диска.
+  string serial_id = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус диска.
+  DiskStatus status = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры типа диска.
+  DiskTypeLite disk_type = 13 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры виртуальной машины.
+  repeated VmLite vms = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры образа.
+  ImageLite image = 15 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры тегов.
+  repeated TagLite tags = 16 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    deprecated = true];
+
+  // Дата и время создания диска.
+  google.protobuf.Timestamp created_at = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения диска.
+  google.protobuf.Timestamp updated_at = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Основная информация о диске.
+message DiskLite {
+  // Идентификатор диска.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название диска.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус диска.
+  DiskStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры образа.
+  string image_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак загрузочного диска.
+  bool primary = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Идентификатор или название диска.
+// Заполняется только одно из полей.
+message DiskIdentifier {
+  oneof identifier {
+    // Идентификатор диска.
+    string id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Название диска.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Статус диска.
+enum DiskStatus {
+  DISK_STATUS_UNSPECIFIED = 0;
+  DISK_STATUS_AVAILABLE = 1;
+  DISK_STATUS_IN_USE = 2;
+  DISK_STATUS_RESERVED = 3;
+  DISK_STATUS_ERROR = 4;
+  DISK_STATUS_ERROR_CREATING = 5;
+  DISK_STATUS_ERROR_DELETING = 6;
+  DISK_STATUS_CREATING = 7;
+  DISK_STATUS_UPDATING = 8;
+  DISK_STATUS_DELETING = 9;
+  DISK_STATUS_ATTACHING = 10;
+  DISK_STATUS_DETACHING = 11;
+  DISK_STATUS_REIMAGING = 12;
+  DISK_STATUS_BACKING_UP = 13;
+} 
+
+ 
+
+service DiskService {
+
+  // Создание диска.
+  rpc Create (CreateDiskRequest) returns (Operation );
+
+  // Обновление диска.
+  rpc Update (UpdateDiskRequest) returns (Operation );
+
+  // Получение информации о диске.
+  rpc Get (GetDiskRequest) returns (Disk);
+
+  // Получение списка дисков.
+  rpc List (ListDisksRequest) returns (ListDisksResponse);
+
+  // Удаление диска.
+  rpc Delete (DeleteDiskRequest) returns (Operation);
+
+  // Получение списка операций по диску.
+  rpc ListOperations (ListDiskOperationsRequest) returns (ListDiskOperationsResponse);
+
+  // Подключение диска к ВМ.
+  rpc AttachDisk (AttachDiskRequest) returns (Operation);
+
+  // Отключение диска от ВМ.
+  rpc DetachDisk (DetachDiskRequest) returns (Operation);
+
+  // Изменение операционной системы.
+  rpc ReimageDisk (ReimageDiskRequest) returns (Operation );
+}
+
+// Запрос на создание диска.
+message CreateDiskRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название диска.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание диска.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+  
+  // Размер диска в ГБ.
+  int32 size = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Признак диска только для чтения.
+  optional bool readonly = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак общедоступного диска.
+  optional bool shared = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак зашифрованного диска.
+  optional bool encrypted = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак загрузочного диска.
+  // Если передано поле 'image', диск автоматически становится загрузочным и проставляется bootable: true
+  optional bool bootable = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры типа диска.
+  DiskTypeIdentifier disk_type = 10 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Параметры образа.
+  ImageIdentifier image = 11 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 12 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true];
+}
+
+// Запрос на обновление диска.
+message UpdateDiskRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название диска.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание диска.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Размер диска в ГБ.
+  optional int32 size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак диска только для чтения.
+  optional bool readonly = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак общедоступного диска.
+  optional bool shared = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак зашифрованного диска.
+  optional bool encrypted = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак загрузочного диска.
+  optional bool bootable = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 9 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на получение информации о диске.
+message GetDiskRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка дисков.
+message ListDisksRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка дисков.
+message ListDisksResponse {
+  // Список дисков.
+  repeated Disk disks = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление диска.
+message DeleteDiskRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListDiskOperationsRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListDiskOperationsResponse {
+  // Список операций, выполненных над заданным диском.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на подключение диска к ВМ.
+message AttachDiskRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Идентификатор виртуальной машины.
+  string vm_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Признак загрузочного диска.
+  optional bool primary = 3 [(google.api.field_behavior) = OPTIONAL];
+};
+
+// Запрос на отключение диска от ВМ.
+message DetachDiskRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Идентификатор виртуальной машины.
+  string vm_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на изменение операционной системы.
+message ReimageDiskRequest {
+  // Идентификатор диска.
+  string disk_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Идентификатор образа.
+  string image_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+ 
+
+// Параметры типа диска.
+message DiskType {
+
+  // Идентификатор типа диска.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры зоны доступности.
+  repeated ZoneLite zones = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Название типа диска.
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Отображаемое название.
+  string display_name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Минимальный размер диска в ГБ.
+  int32 min_size = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Максимальный размер диска в ГБ.
+  int32 max_size = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак доступности типа диска для уровня бесплатного использования (free tier).
+  bool free_tier = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Идентификатор или название типа диска.
+// Заполняется только одно из полей.
+message DiskTypeIdentifier {
+  oneof identifier {
+    // Идентификатор типа диска.
+    string id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Название типа диска.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Основная информация о типе диска.
+message DiskTypeLite {
+  // Идентификатор типа диска.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название типа диска.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак доступности типа диска для уровня бесплатного использования (free tier).
+  bool free_tier = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+} 
+
+
+
+ 
+
+service DiskTypeService {
+
+  // Получение информации о типе диска.
+  rpc Get (GetDiskTypeRequest) returns (DiskType);
+  
+  // Получение списка типов диска.
+  rpc List (ListDiskTypesRequest) returns (ListDiskTypesResponse);
+}
+
+// Запрос на получение информации о типе диска.
+message GetDiskTypeRequest {
+  // Идентификатор типа диска.
+  string disk_type_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка типов диска.
+message ListDiskTypesRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка типов диска.
+message ListDiskTypesResponse {
+  // Список типов диска.
+  repeated DiskType disk_types = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Параметры публичного IP-адреса.
+message ExternalIp {
+
+  // Идентификатор публичного IP-адреса.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название публичного IP-адреса.
+  string name = 4 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Описание публичного IP-адреса.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // IP-адрес.
+  string ip_address = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус публичного IP-адреса.
+  ExternalIpStatus status = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры виртуальной машины.
+  VmLite vm = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры сетевого интерфейса.
+  InterfaceLite interface = 9 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры SNAT-шлюза.
+  NatGatewayLite nat_gateway = 10 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры тегов.
+  repeated TagLite tags = 11 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    deprecated = true
+  ];
+
+  // Дата и время создания публичного IP-адреса.
+  google.protobuf.Timestamp created_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения публичного IP-адреса.
+  google.protobuf.Timestamp updated_at = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Основная информация о публичном IP-адресе.
+message ExternalIpLite {
+  // Идентификатор публичного IP-адреса.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название публичного IP-адреса.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Публичный IP-адрес.
+  string ip_address = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус публичного IP-адреса.
+  ExternalIpStatus status = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Идентификатор или название публичного IP-адреса.
+// Заполняется только одно из полей.
+message ExternalIpIdentifier {
+  oneof identifier {
+    // Идентификатор публичного IP-адреса.
+    string id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Название публичного IP-адреса.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Настройки публичного IP-адреса для сетевого интерфейса.
+// Позволяет указать, использовать ли новый автоматически назначенный IP-адрес или прикрепить уже существующий публичный IP-адрес.
+message ExternalIpSpecs {
+  oneof external_ip {
+    // Если выбрано true, сетевому интерфейсу будет назначен новый публичный IP-адрес.
+    bool new_external_ip = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Прикрепляет существующий публичный IP-адрес к сетевому интерфейсу.
+    // Требуется указать идентификатор или название существующего IP-адреса.
+    ExternalIpIdentifier attach_external_ip = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Статус публичного IP-адреса.
+enum ExternalIpStatus {
+  EXTERNAL_IP_STATUS_UNSPECIFIED = 0;
+  EXTERNAL_IP_STATUS_AVAILABLE = 1;
+  EXTERNAL_IP_STATUS_IN_USE = 2;
+  EXTERNAL_IP_STATUS_ERROR = 3;
+  EXTERNAL_IP_STATUS_ERROR_CREATING = 4;
+  EXTERNAL_IP_STATUS_ERROR_DELETING = 5;
+  EXTERNAL_IP_STATUS_CREATING = 6;
+  EXTERNAL_IP_STATUS_DELETING = 7;
+  EXTERNAL_IP_STATUS_UPDATING = 8;
+  EXTERNAL_IP_STATUS_ATTACHING = 9;
+  EXTERNAL_IP_STATUS_DETACHING = 10;
+}
+
+ 
+
+service ExternalIpService {
+  // Создание публичного IP-адреса.
+  rpc Create (CreateExternalIpRequest) returns (Operation );
+
+  // Обновление публичного IP-адреса.
+  rpc Update (UpdateExternalIpRequest) returns (Operation );
+
+  // Получение информации о публичном IP-адресе.
+  rpc Get (GetExternalIpRequest) returns (ExternalIp);
+
+  // Получение списка публичных IP-адресов.
+  rpc List (ListExternalIpsRequest) returns (ListExternalIpsResponse);
+
+  // Удаление публичного IP-адреса.
+  rpc Delete (DeleteExternalIpRequest) returns (Operation );
+
+  // Получение списка операций по публичному IP-адресу.
+  rpc ListOperations (ListExternalIpOperationsRequest) returns (ListExternalIpOperationsResponse);
+}
+
+// Запрос на создание публичного IP-адреса.
+message CreateExternalIpRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Название публичного IP-адреса.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание публичного IP-адреса.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры интерфейса.
+  InterfaceIdentifier interface = 5 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на обновление публичного IP-адреса.
+message UpdateExternalIpRequest {
+  // Идентификатор публичного IP-адреса.
+  string external_ip_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название публичного IP-адреса.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание публичного IP-адреса.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Флаг, обозначающий необходимость отсоединения.
+  optional bool detach = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры интерфейса.
+  optional InterfaceIdentifier interface = 5 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 6 [
+    deprecated = true
+  ];
+}
+
+// Запрос на получение информации о публичном IP-адресе.
+message GetExternalIpRequest {
+  // Идентификатор публичного IP-адреса.
+  string external_ip_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка публичных IP-адресов.
+message ListExternalIpsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка публичных IP-адресов.
+message ListExternalIpsResponse {
+  // Список публичных IP-адресов.
+  repeated ExternalIp external_ips = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление публичного IP-адреса.
+message DeleteExternalIpRequest {
+  // Идентификатор публичного IP-адреса.
+  string external_ip_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListExternalIpOperationsRequest {
+  // Идентификатор публичного IP-адреса.
+  string external_ip_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListExternalIpOperationsResponse {
+  // Список операций, выполненных над заданным публичным IP-адресом.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+ 
+ 
+
+// Параметры флейвора.
+message Flavor {
+
+  // Идентификатор флейвора.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры зоны доступности.
+  repeated ZoneLite zones = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название флейвора.
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Описание флейвора.
+  string description = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Тип флейвора.
+  FlavorType type = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Количество виртуальных центральных процессоров (vCPU).
+  int32 cpu = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Объем оперативной памяти (RAM) в ГБ.
+  int32 ram = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Количество графических процессоров (GPU).
+  int32 gpu = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Гарантированная доля vCPU.
+  string oversubscription = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Лимит на устройства, присоединяемые к ВМ, занимающие pci-слоты.
+  int32 pci_device_limit = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Идентификатор или название флейвора.
+// Заполняется только одно из полей.
+message FlavorIdentifier {
+  oneof identifier {
+    // Идентификатор флейвора.
+    string id = 1  [(google.api.field_behavior) = OPTIONAL];
+
+    // Название флейвора.
+    string name = 2  [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Основная информация о флейворе.
+message FlavorLite {
+  // Идентификатор флейвора.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название флейвора.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Тип флевора.
+enum FlavorType {
+  FLAVOR_TYPE_UNSPECIFIED = 0;
+  FLAVOR_TYPE_GENERAL = 1;
+  FLAVOR_TYPE_MEMORY_OPTIMIZED = 2;
+  FLAVOR_TYPE_GPU_V100 = 3;
+  FLAVOR_TYPE_GPU_H100 = 4;
+  FLAVOR_TYPE_GPU_A100 = 5;
+}
+
+ 
+
+service FlavorService {
+
+  // Получение информации о флейворе.
+  rpc Get (GetFlavorRequest) returns (Flavor);
+
+  // Получение списка флейворов.
+  rpc List (ListFlavorsRequest) returns (ListFlavorsResponse);
+}
+
+// Запрос на получение информации о флейворе.
+message GetFlavorRequest {
+  // Идентификатор флейвора.
+  string flavor_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка флейворов.
+message ListFlavorsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка флейворов.
+message ListFlavorsResponse {
+  // Список флейворов.
+  repeated Flavor flavors = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Параметры образа.
+message Image {
+
+  // Идентификатор образа.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Параметры зоны доступности.
+  repeated ZoneLite zones = 3 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Название образа.
+  string name = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Описание образа.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Отображаемое название.
+  string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Значок образа в формате SVG.
+  string icon = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальное количество vCPU.
+  int32 min_cpu = 8 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Минимальный объем оперативной памяти в ГБ.
+  int32 min_ram = 9 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Минимальный размер диска в ГБ.
+  int32 min_disk = 10 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Шаблон пользовательских данных.
+  string user_data_template = 11 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Тип образа.
+  ImageType type = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Метаданные образа.
+  repeated ImageMetadata image_metadata = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Дата и время создания образа.
+  google.protobuf.Timestamp created_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения образа.
+  google.protobuf.Timestamp updated_at = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Метаданные образа.
+message ImageMetadata {
+  // Идентификатор метаданных.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название метаданных.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор, указывающий, к какому образу относятся метаданные.
+  string image_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Отображаемое имя метаданных.
+  string display_name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Позиция, определяющая порядок отображения метаданных в интерфейсе.
+  int32 display_position = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Тип поля.
+  MetadataFieldType field_type = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Группа, в которой отображаются метаданные, используемая для организации и категоризации.
+  string display_group = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Значение по умолчанию для метаданных.
+  string default_value = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Флаг, указывающий, являются ли данные конфиденциальными.
+  bool sensitive = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Обязательная группа для метаданных.
+  string mandatory_group = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Отображаемое имя обязательной группы.
+  string mandatory_group_display_name = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Тип образа.
+enum ImageType {
+  IMAGE_TYPE_UNSPECIFIED = 0;
+  IMAGE_TYPE_PUBLIC = 1;
+  IMAGE_TYPE_PRIVATE = 2;
+  IMAGE_TYPE_MARKETPLACE = 3;
+}
+
+ 
+
+// Идентификатор или название образа.
+// Заполняется только одно из полей.
+message ImageIdentifier {
+  oneof identifier {
+    // Идентификатор образа.
+    string id = 1 [
+      (google.api.field_behavior) = OPTIONAL
+    ];
+
+    // Название образа.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Основная информация об образе.
+message ImageLite {
+  // Идентификатор образа.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название образа.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Тип поля.
+enum MetadataFieldType {
+  METADATA_FIELD_TYPE_UNSPECIFIED = 0;
+  METADATA_FIELD_TYPE_INFO = 1;
+  METADATA_FIELD_TYPE_TEXT = 2;
+  METADATA_FIELD_TYPE_LINUX_LOGIN = 3;
+  METADATA_FIELD_TYPE_PLAIN_PASSWORD = 4;
+  METADATA_FIELD_TYPE_LINUX_PASSWORD = 5;
+  METADATA_FIELD_TYPE_EMAIL = 6;
+  METADATA_FIELD_TYPE_PUBLIC_KEY = 7;
+  METADATA_FIELD_TYPE_HOSTNAME = 8;
+  METADATA_FIELD_TYPE_FLAG = 9;
+} 
+
+ 
+
+service ImageService {
+
+  // Создание образа.
+  rpc Create (CreateImageRequest) returns (Operation );
+
+  // Обновление образа.
+  rpc Update (UpdateImageRequest) returns (Operation );
+
+  // Получение информации об образе.
+  rpc Get (GetImageRequest) returns (Image);
+
+  // Получение списка образов.
+  rpc List (ListImagesRequest) returns (ListImagesResponse);
+
+  // Удаление образа.
+  rpc Delete (DeleteImageRequest) returns (Operation );
+
+  // Получение списка операций по образу.
+  rpc ListOperations (ListImageOperationsRequest) returns (ListImageOperationsResponse);
+}
+
+// Запрос на создание образа.
+message CreateImageRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifierSequence zones = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название образа.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание образа.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Отображаемое название.
+  string display_name = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Значок образа в формате SVG.
+  string icon = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальное количество vCPU.
+  int32 min_cpu = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальный объем оперативной памяти в ГБ.
+  int32 min_ram = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальный размер диска в ГБ.
+  int32 min_disk = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Шаблон скрипта cloud-init.
+  string user_data_template = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на обновление образа.
+message UpdateImageRequest {
+  // Идентификатор образа.
+  string image_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  optional ZoneIdentifierSequence zones = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Название образа.
+  optional string name = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание образа.
+  optional string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Отображаемое название.
+  optional string display_name = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Значок образа в формате SVG.
+  optional string icon = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальное количество vCPU.
+  optional int32 min_cpu = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальный объем оперативной памяти в ГБ.
+  optional int32 min_ram = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Минимальный размер диска в ГБ.
+  optional int32 min_disk = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Шаблон пользовательских данных.
+  optional string user_data_template = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на получение информации об образе.
+message GetImageRequest {
+  // Идентификатор образа.
+  string image_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка образов.
+message ListImagesRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка образов.
+message ListImagesResponse {
+  // Список образов.
+  repeated Image images = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление образа.
+message DeleteImageRequest {
+  // Идентификатор образа.
+  string image_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListImageOperationsRequest {
+  // Идентификатор образа.
+  string image_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListImageOperationsResponse {
+  // Список операций, выполненных над заданным образом.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+} 
+
+
+
+ 
+
+// Параметры сетевого интерфейса.
+message Interface {
+
+  // Идентификатор интерфейса.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название интерфейса.
+  string name = 4 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Описание интерфейса.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // IP-адрес.
+  string ip_address = 6 [
+    (google.api.field_behavior) = OPTIONAL, 
+    (google.api.field_behavior) = OUTPUT_ONLY, 
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Возможность добавить сетевой интерфейс в группу безопасности: true — можно, false — нельзя.
+  bool interface_security_enabled = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Признак основного сетевого интерфейса.
+  bool primary = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры публичного IP.
+  ExternalIpLite external_ip = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Разрешенные пары адресов.
+  AllowedAddressPairSequence allowed_address_pairs = 10 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Тип интерфейса, определяемый параметрами подсети и виртуальной машины.
+  // В публичном API доступны следующие типы:DIRECT_IP, REGULAR.
+  // Внутри системы поддерживаются дополнительные типы для системных и сервисных объектов.
+  InterfaceType type = 11 [
+    (google.api.field_behavior) = OPTIONAL, 
+    (google.api.field_behavior) = OUTPUT_ONLY, 
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Статус интерфейса.
+  InterfaceStatus status = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры виртуальной машины.
+  VmLite vm = 13 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры подсети.
+  SubnetLite subnet = 14 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры групп безопасности.
+  repeated SecurityGroupLite security_groups = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время создания сетевого интерфейса.
+  google.protobuf.Timestamp created_at = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения сетевого интерфейса.
+  google.protobuf.Timestamp updated_at = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Обертка для repeated AllowedAddressPair.
+message AllowedAddressPairSequence {
+  // Разрешенные пары адресов.
+  repeated AllowedAddressPair value = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Разрешенные пары адресов.
+message AllowedAddressPair {
+  // IP-адрес.
+  string ip_address = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // MAC-адрес.
+  string mac_address = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+ 
+
+
+
+ 
+
+// Идентификатор или название интерфейса.
+// Заполняется только одно из полей.
+message InterfaceIdentifier {
+  oneof identifier {
+    // Идентификатор сетевого интерфейса.
+    string id = 1 [
+      (google.api.field_behavior) = OPTIONAL];
+
+    // Название сетевого интерфейса.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Основная информация о интерфейсе.
+message InterfaceLite {
+  // Идентификатор сетевого интерфейса.
+  string id = 1  [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название сетевого интерфейса.
+  string name = 2  [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус сетевого интерфейса.
+  InterfaceStatus status = 5  [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Тип интерфейса.
+enum InterfaceType {
+  INTERFACE_TYPE_UNSPECIFIED = 0;
+  INTERFACE_TYPE_REGULAR = 1;
+  INTERFACE_TYPE_SYSTEM = 2;
+  INTERFACE_TYPE_SERVICE = 3;
+  INTERFACE_TYPE_GATEWAY = 4;
+  INTERFACE_TYPE_FIP = 5;
+  INTERFACE_TYPE_DIRECT_IP = 6;
+}
+
+// Статус интерфейса.
+enum InterfaceStatus {
+  INTERFACE_STATUS_UNSPECIFIED = 0;
+  INTERFACE_STATUS_CREATED = 1;
+  INTERFACE_STATUS_ERROR = 2;
+  INTERFACE_STATUS_ERROR_CREATING = 3;
+  INTERFACE_STATUS_ERROR_DELETING = 4;
+  INTERFACE_STATUS_CREATING = 5;
+  INTERFACE_STATUS_DELETING = 6;
+  INTERFACE_STATUS_UPDATING = 7;
+} 
+
+
+
+ 
+
+service InterfaceService {
+
+  // Создание сетевого интерфейса.
+  rpc Create (CreateInterfaceRequest) returns (Operation );
+
+  // Обновление сетевого интерфейса.
+  rpc Update (UpdateInterfaceRequest) returns (Operation );
+
+  // Получение информации о сетевом интерфейсе.
+  rpc Get (GetInterfaceRequest) returns (Interface);
+
+  // Получение списка сетевых интерфейсов.
+  rpc List (ListInterfacesRequest) returns (ListInterfacesResponse);
+
+  // Удаление сетевого интерфейса.
+  rpc Delete (DeleteInterfaceRequest) returns (Operation );
+
+  // Получение списка операций по сетевому интерфейсу.
+  rpc ListOperations (ListInterfaceOperationsRequest) returns (ListInterfaceOperationsResponse);
+}
+
+// Запрос на создание сетевого интерфейса.
+message CreateInterfaceRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = REQUIRED];
+
+  // Название интерфейса.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание интерфейса.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // IP-адрес интерфейса.
+  string ip_address = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Возможность добавить сетевой интерфейс в группу безопасности: true — можно, false — нельзя.
+  optional bool interface_security_enabled = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры публичного IP-адреса, который будет назначен сетевому интерфейсу.
+  ExternalIpSpecs external_ip = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Разрешенные пары адресов.
+  AllowedAddressPairSequence allowed_address_pairs = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Тип интерфейса.
+  // Доступны следующие типы: DIRECT_IP, REGULAR.
+  InterfaceType type = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры группы безопасности.
+  SecurityGroupIdentifierSequence security_groups = 10 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры виртуальной машины.
+  VmIdentifier vm = 11 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Параметры подсети.
+  SubnetIdentifier subnet = 12 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Запрос на обновление сетевого интерфейса.
+message UpdateInterfaceRequest {
+  // Идентификатор интерфейса.
+  string interface_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название интерфейса.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание интерфейса.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Возможность добавить сетевой интерфейс в группу безопасности.
+  optional bool interface_security_enabled = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Разрешенные пары адресов.
+  optional AllowedAddressPairSequence allowed_address_pairs = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры группы безопасности.
+  optional SecurityGroupIdentifierSequence security_groups = 6 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Запрос на получение информации о сетевом интерфейса.
+message GetInterfaceRequest {
+  // Идентификатор интерфейса.
+  string interface_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка сетевых интерфейсов.
+message ListInterfacesRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка сетевых интерфейсов.
+message ListInterfacesResponse {
+  // Список интерфейсов.
+  repeated Interface interfaces = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление сетевого интерфейса.
+message DeleteInterfaceRequest {
+  // Идентификатор  интерфейса.
+  string interface_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListInterfaceOperationsRequest {
+  // Идентификатор интерфейса.
+  string interface_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListInterfaceOperationsResponse {
+  // Список операций, выполненных над заданным интерфейсом.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+ 
+
+// Параметры SNAT-шлюза.
+message NatGateway {
+
+  // Идентификатор SNAT-шлюза.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название SNAT-шлюза.
+  string name = 4 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Описание SNAT-шлюза.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Статус SNAT-шлюза.
+  NatGatewayStatus status = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры публичного IP-адреса.
+  // Задается автоматически при создании SNAT-шлюза.
+  ExternalIpLite external_ip = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор виртуальной сети (VPC).
+  string vpc_id = 8 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = IMMUTABLE];
+
+  // Дата и время создания SNAT-шлюза.
+  google.protobuf.Timestamp created_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения SNAT-шлюза.
+  google.protobuf.Timestamp updated_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+ 
+
+
+
+ 
+
+// Основная информация о SNAT-шлюзе.
+message NatGatewayLite {
+  // Идентификатор SNAT-шлюза.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название SNAT-шлюза.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус SNAT-шлюза.
+  NatGatewayStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Статус SNAT-шлюза.
+enum NatGatewayStatus {
+  NAT_GATEWAY_STATUS_UNSPECIFIED = 0;
+  NAT_GATEWAY_STATUS_CREATED = 1;
+  NAT_GATEWAY_STATUS_ERROR = 2;
+  NAT_GATEWAY_STATUS_ERROR_CREATING = 3;
+  NAT_GATEWAY_STATUS_ERROR_DELETING = 4;
+  NAT_GATEWAY_STATUS_CREATING = 5;
+  NAT_GATEWAY_STATUS_DELETING = 6;
+  NAT_GATEWAY_STATUS_UPDATING = 7;
+}
+ 
+
+
+
+ 
+
+service NatGatewayService {
+
+  // Создание SNAT-шлюза.
+  rpc Create (CreateNatGatewayRequest) returns (Operation );
+
+  // Обновление SNAT-шлюза.
+  rpc Update (UpdateNatGatewayRequest) returns (Operation );
+
+  // Получение информации о SNAT-шлюзе.
+  rpc Get (GetNatGatewayRequest) returns (NatGateway);
+
+  // Получение списка SNAT-шлюзов.
+  rpc List (ListNatGatewaysRequest) returns (ListNatGatewaysResponse);
+
+  // Удаление SNAT-шлюза.
+  rpc Delete (DeleteNatGatewayRequest) returns (Operation );
+
+  // Получение списка операций по SNAT-шлюзy.
+  rpc ListOperations (ListNatGatewayOperationsRequest) returns (ListNatGatewayOperationsResponse);
+}
+
+// Запрос на создание SNAT-шлюза.
+message CreateNatGatewayRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название SNAT-шлюза.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание SNAT-шлюза.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Идентификатор виртуальной сети (VPC).
+  string vpc_id = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на обновление SNAT-шлюза.
+message UpdateNatGatewayRequest {
+  // Идентификатор SNAT-шлюза.
+  string nat_gateway_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название SNAT-шлюза.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание SNAT-шлюза.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на получение информации о SNAT-шлюзе.
+message GetNatGatewayRequest {
+  // Идентификатор SNAT-шлюза.
+  string nat_gateway_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка SNAT-шлюзов.
+message ListNatGatewaysRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка SNAT-шлюзов.
+message ListNatGatewaysResponse {
+  // Список SNAT-шлюзов.
+  repeated NatGateway nat_gateways = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление SNAT-шлюза.
+message DeleteNatGatewayRequest {
+  // Идентификатор SNAT-шлюза.
+  string nat_gateway_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListNatGatewayOperationsRequest {
+  // Идентификатор SNAT-шлюза.
+  string nat_gateway_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListNatGatewayOperationsResponse {
+  // Список операций, выполненных над заданным SNAT-шлюзом.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+} 
+
+ 
+
+service OperationService {
+  // Получение информации об операции.
+  rpc Get (GetOperationRequest) returns (Operation );
+  
+  // Получение списка операций.
+  rpc List (ListOperationsRequest) returns (ListOperationsResponse);
+}
+
+// Запрос на получение информации об операции.
+message GetOperationRequest {
+  // Идентификатор операции.
+  string operation_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListOperationsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListOperationsResponse {
+  // Получение информации об операции.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+ 
+
+
+
+ 
+
+// Основная информация о группе размещения.
+message PlacementGroup {
+
+  // Идентификатор группы размещения.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Список зон, связанных с группой размещения.
+  // Зоны автоматически добавляются при создании первой виртуальной машины в группе.
+  repeated ZonePlacementGroupLite zones = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название группы размещения.
+  string name = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание группы размещения.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Политика размещения.
+  PlacementGroupPolicy policy = 6 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры тегов.
+  repeated TagLite tags = 7 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    deprecated = true
+  ];
+
+  // Дата и время создания группы размещения.
+  google.protobuf.Timestamp created_at = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения группы размещения.
+  google.protobuf.Timestamp updated_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Основная информация о группе размещения.
+message PlacementGroupLite {
+  // Идентификатор группы размещения.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название группы размещения.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Идентификатор или название группы размещения.
+// Заполняется только одно из полей.
+message PlacementGroupIdentifier {
+  oneof identifier {
+    // Идентификатор группы размещения.
+    string id = 1 [
+      (google.api.field_behavior) = OPTIONAL
+    ];
+
+    // Название группы размещения.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Политика размещения.
+enum PlacementGroupPolicy {
+  PLACEMENT_GROUP_POLICY_UNSPECIFIED = 0;
+  PLACEMENT_GROUP_POLICY_SOFT_ANTI_AFFINITY = 1;
+  PLACEMENT_GROUP_POLICY_ANTI_AFFINITY = 2;
+}
+ 
+
+
+
+ 
+
+service PlacementGroupService {
+
+  // Создание группы размещения.
+  rpc Create (CreatePlacementGroupRequest) returns (Operation );
+
+  // Обновление параметров группы размещения.
+  rpc Update (UpdatePlacementGroupRequest) returns (Operation );
+
+  // Получение информации о группе размещения.
+  rpc Get (GetPlacementGroupRequest) returns (PlacementGroup);
+
+  // Получение списка групп размещения.
+  rpc List (ListPlacementGroupsRequest) returns (ListPlacementGroupsResponse);
+
+  // Удаление группы размещения.
+  rpc Delete (DeletePlacementGroupRequest) returns (Operation );
+
+  // Получение списка операций по группе размещения.
+  rpc ListOperations (ListPlacementGroupOperationsRequest) returns (ListPlacementGroupOperationsResponse);
+}
+
+// Запрос на создание группы размещения.
+message CreatePlacementGroupRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название группы размещения.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание группы размещения.
+  string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Политика размещения.
+  PlacementGroupPolicy policy = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 5 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на обновление параметров группы размещения.
+message UpdatePlacementGroupRequest {
+  // Идентификатор группы размещения.
+  string placement_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название группы размещения.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание группы размещения.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на получение информации о группе размещения.
+message GetPlacementGroupRequest {
+  // Идентификатор группы размещения.
+  string placement_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка групп размещения.
+message ListPlacementGroupsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка групп размещения.
+message ListPlacementGroupsResponse {
+  // Список групп размещения.
+  repeated PlacementGroup placement_groups = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление группы размещения.
+message DeletePlacementGroupRequest {
+  // Идентификатор группы размещения.
+  string placement_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListPlacementGroupOperationsRequest {
+  // Идентификатор группы размещения.
+  string placement_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListPlacementGroupOperationsResponse {
+  // Список операций, выполненных над заданной группой размещения.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+
+// Параметры плана резервного копирования.
+message ProtectionPlan {
+
+  // Идентификатор плана резервного копирования.
+  string id = 1 [
+    (google.api.field_behavior) = IDENTIFIER];
+
+  // Название плана резервного копирования.
+  string name = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Описание плана резервного копирования.
+  string description = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Идентификатор проекта.
+  string project_id = 4 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Перечень ресурсов, над которыми будет выполнено резервное копирование.
+  BackupResourceIdentifierSequence resources = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Расписание плана резервного копирования.
+  ProtectionPlanScheduleSequence schedules = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Статус плана резервного копирования.
+  ProtectionPlanStatus status = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Срок хранения резервной копии.
+  int64 retention_policy = 8 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры резервных копий.
+  repeated BackupLite backups = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время создания плана резервного копирования.
+  google.protobuf.Timestamp created_at = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения плана резервного копирования.
+  google.protobuf.Timestamp updated_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+message ProtectionPlanScheduleSequence {
+  // Расписание плана резервного копирования.
+  repeated ProtectionPlanSchedule value = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Расписание плана резервного копирования.
+message ProtectionPlanSchedule {
+  // Начальное время выполнения плана.
+  string start_time = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Конечное время выполнения плана.
+  string end_time = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Дни недели.
+  repeated int64 days_of_week = 3  [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Дни месяца.
+  repeated int64 days_of_month = 4 [
+    (google.api.field_behavior) = OPTIONAL];
+
+  // Месяцы.
+  repeated int64 months = 5 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Флаг, позволяющий выключить расписание.
+  optional bool enabled = 6 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Основная информация о плане резервного копирования.
+message ProtectionPlanLite {
+  // Идентификатор плана резервного копирования.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название плана резервного копирования.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус плана резервного копирования.
+  string status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Статус плана резервного копирования.
+enum ProtectionPlanStatus {
+  PROTECTION_PLAN_STATUS_UNSPECIFIED = 0;
+  PROTECTION_PLAN_STATUS_CREATING = 1;
+  PROTECTION_PLAN_STATUS_CREATED = 2;
+  PROTECTION_PLAN_STATUS_ERROR_CREATING = 3;
+  PROTECTION_PLAN_STATUS_UPDATING = 4;
+  PROTECTION_PLAN_STATUS_ERROR = 5;
+  PROTECTION_PLAN_STATUS_DELETING = 6;
+  PROTECTION_PLAN_STATUS_ERROR_DELETING = 7;
+}
+
+ 
+
+service ProtectionPlanService {
+
+  // Создание плана резервного копирования.
+  rpc Create (CreateProtectionPlanRequest) returns (Operation );
+
+  // Получение информации о плане резервного копирования.
+  rpc Get (GetProtectionPlanRequest) returns (ProtectionPlan);
+
+  // Получение списка планов резервного копирования.
+  rpc List (ListProtectionPlansRequest) returns (ListProtectionPlansResponse);
+
+  // Изменение плана резервного копирования.
+  rpc Update (UpdateProtectionPlanRequest) returns (Operation );
+
+  // Удаление плана резервного копирования.
+  rpc Delete (DeleteProtectionPlanRequest) returns (Operation );
+
+  // Получение списка операций по бэкапу.
+  rpc ListOperations (ListProtectionPlanOperationsRequest) returns (ListProtectionPlanOperationsResponse);
+}
+
+
+// Запрос на создание плана резервного копирования.
+message CreateProtectionPlanRequest {
+  // Название плана резервного копирования.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Описание плана резервного копирования.
+  string description = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Идентификатор проекта.
+  string project_id = 3 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Перечень ресурсов, над которыми будет выполнено резервное копирование.
+  BackupResourceIdentifierSequence resources = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Расписание плана резервного копирования.
+  ProtectionPlanScheduleSequence schedules = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Политика хранения.
+  int64 retention_policy = 6 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Флаг, указывающий создание резервной копии вместе с планом.
+  optional bool execute_immediately = 7 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Запрос на получение информации о плане резервного копирования.
+message GetProtectionPlanRequest{
+  // Идентификатор плана резервного копирования.
+  string protection_plan_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Запрос на получение списка планов резервного копирования.
+message ListProtectionPlansRequest{
+  // Идентификатор проекта.
+  string project_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Ответ на запрос по получению списка планов резервного копирования.
+message ListProtectionPlansResponse {
+  // Список планов резервного копирования.
+  repeated ProtectionPlan protection_plans = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на изменение плана резервного копирования.
+message UpdateProtectionPlanRequest{
+  // Идентификатор плана резервного копирования.
+  string protection_plan_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название плана резервного копирования.
+  optional string name = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Описание плана резервного копирования.
+  optional string description = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Перечень ресурсов, над которыми будет выполнено резервное копирование.
+  optional BackupResourceIdentifierSequence resources = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Расписание плана резервного копирования.
+  optional ProtectionPlanScheduleSequence schedules = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Политика хранения.
+  optional int64 retention_policy = 6 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Запрос на удаление плана резервного копирования.
+message DeleteProtectionPlanRequest{
+  // Идентификатор плана резервного копирования.
+  string protection_plan_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+// Запрос на получение списка операций.
+message ListProtectionPlanOperationsRequest {
+  // Идентификатор плана резервного копирования.
+  string protection_plan_id = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListProtectionPlanOperationsResponse {
+  // Список операций, выполненных над заданным планом резервного копирования.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+ 
+
+// Параметры группы безопасности.
+message SecurityGroup {
+
+  // Идентификатор группы безопасности.
+  string id = 1  [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название группы безопасности.
+  string name = 4 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Описание группы безопасности.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак группы безопасности по умолчанию.
+  // true - данная группа безопасности была создана при активации проекта, и является группой безопасности по умолчанию.
+  bool default = 6 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Количество правил для входящего трафика.
+  int32 ingress_rules_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Количество правил для исходящего трафика.
+  int32 egress_rules_count = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус группы безопасности.
+  SecurityGroupStatus status = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры тегов.
+  repeated TagLite tags = 10 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    deprecated = true];
+
+  // Дата и время создания группы безопасности.
+  google.protobuf.Timestamp created_at = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения группы безопасности.
+  google.protobuf.Timestamp updated_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Основная информация о группе безопасности.
+message SecurityGroupLite {
+  // Идентификатор группы безопасности.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название группы безопасности.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус группы безопасности.
+  SecurityGroupStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Обертка для repeated SecurityGroupIdentifier.
+message SecurityGroupIdentifierSequence {
+  // Идентификатор или название группы безопасности.
+  repeated SecurityGroupIdentifier value = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Идентификатор или название группы безопасности.
+// Заполняется только одно из полей.
+message SecurityGroupIdentifier {
+  oneof identifier {
+    // Идентификатор группы безопасности.
+    string id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Название группы безопасности.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Статус группы безопасности.
+enum SecurityGroupStatus {
+  SECURITY_GROUP_STATUS_UNSPECIFIED = 0;
+  SECURITY_GROUP_STATUS_CREATED = 1;
+  SECURITY_GROUP_STATUS_ERROR = 2;
+  SECURITY_GROUP_STATUS_ERROR_CREATING = 3;
+  SECURITY_GROUP_STATUS_ERROR_DELETING = 4;
+  SECURITY_GROUP_STATUS_CREATING = 5;
+  SECURITY_GROUP_STATUS_DELETING = 6;
+  SECURITY_GROUP_STATUS_UPDATING = 7;
+}
+
+// Направление трафика.
+enum TrafficDirection {
+  TRAFFIC_DIRECTION_UNSPECIFIED = 0;
+  TRAFFIC_DIRECTION_INGRESS = 1;
+  TRAFFIC_DIRECTION_EGRESS = 2;
+}
+
+// Версия протокола IP.
+enum EtherType {
+  ETHER_TYPE_UNSPECIFIED = 0;
+  ETHER_TYPE_IPV4 = 1;
+  ETHER_TYPE_IPV6 = 2;
+}
+
+// Протокол.
+enum IpProtocol {
+  IP_PROTOCOL_UNSPECIFIED = 0;
+  IP_PROTOCOL_TCP = 1;
+  IP_PROTOCOL_UDP = 2;
+  IP_PROTOCOL_ICMP = 3;
+  IP_PROTOCOL_ANY = 4;
+}
+
+// Статус правила группы безопасности.
+enum SecurityGroupRuleStatus {
+  SECURITY_GROUP_RULE_STATUS_UNSPECIFIED = 0;
+  SECURITY_GROUP_RULE_STATUS_CREATED = 1;
+  SECURITY_GROUP_RULE_STATUS_ERROR = 2;
+  SECURITY_GROUP_RULE_STATUS_ERROR_CREATING = 3;
+  SECURITY_GROUP_RULE_STATUS_ERROR_DELETING = 4;
+  SECURITY_GROUP_RULE_STATUS_CREATING = 5;
+  SECURITY_GROUP_RULE_STATUS_DELETING = 6;
+  SECURITY_GROUP_RULE_STATUS_UPDATING = 7;
+}
+ 
+
+
+
+ 
+
+// Параметры правила группы безопасности.
+message SecurityGroupRule {
+
+  // Идентификатор правила.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Описание правила.
+  string description = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Направление трафика.
+  TrafficDirection direction = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Версия протокола IP.
+  EtherType ether_type = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Протокол.
+  IpProtocol ip_protocol = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Диапазон портов.
+  string port_range = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // Префикс IP-адреса.
+  string remote_ip_prefix = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры группы безопасности.
+  SecurityGroupLite remote_security_group = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры группы безопасности.
+  SecurityGroupLite security_group = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус правила группы безопасности.
+  SecurityGroupRuleStatus status = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+ 
+
+service SecurityGroupRuleService {
+
+  // Создание правила группы безопасности.
+  rpc Create (CreateSecurityGroupRuleRequest) returns (Operation );
+
+  // Обновление правила группы безопасности.
+  rpc Update (UpdateSecurityGroupRuleRequest) returns (Operation );
+
+  // Получение информации о группе безопасности.
+  rpc Get (GetSecurityGroupRuleRequest) returns (SecurityGroupRule);
+
+  // Получение списка правил группы безопасности.
+  rpc List (ListSecurityGroupRulesRequest) returns (ListSecurityGroupRulesResponse);
+
+  // Удаление правила группы безопасности.
+  rpc Delete (DeleteSecurityGroupRuleRequest) returns (Operation );
+
+  // Получение списка операций по группе безопасности.
+  rpc ListOperations (ListSecurityGroupRuleOperationsRequest) returns (ListSecurityGroupRuleOperationsResponse);
+}
+
+// Запрос на создание правила группы безопасности.
+message CreateSecurityGroupRuleRequest {
+  // Идентификатор группы безопасности.
+  string security_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание правила.
+  string description = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Направление трафика.
+  TrafficDirection direction = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Версия протокола IP.
+  EtherType ether_type = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Протокол.
+  IpProtocol ip_protocol = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Диапазон портов.
+  string port_range = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // Префикс IP-адреса.
+  // Примечание: Это поле не может быть указано вместе с remote_security_group.
+  string remote_ip_prefix = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры группы безопасности.
+  // Примечание: Это поле не может быть указано вместе с remote_ip_prefix.
+  SecurityGroupIdentifier remote_security_group = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на обновление правила группы безопасности.
+message UpdateSecurityGroupRuleRequest {
+  // Идентификатор правила.
+  string security_group_rule_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание правила.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Направление трафика.
+  optional TrafficDirection direction = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Версия протокола IP.
+  optional EtherType ether_type = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Протокол.
+  optional IpProtocol ip_protocol = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Диапазон портов.
+  optional string port_range = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Префикс IP-адреса.
+  optional string remote_ip_prefix = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры группы безопасности.
+  optional SecurityGroupIdentifier remote_security_group = 9 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Запрос на получение информации о правиле группы безопасности.
+message GetSecurityGroupRuleRequest {
+  // Идентификатор правила группы безопасности.
+  string security_group_rule_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка правил группы безопасности.
+message ListSecurityGroupRulesRequest {
+  // Идентификатор группы безопасности.
+  string security_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка правил групп безопасности.
+message ListSecurityGroupRulesResponse {
+  // Список правил группы безопасности.
+  repeated SecurityGroupRule security_group_rules = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление правила группы безопасности.
+message DeleteSecurityGroupRuleRequest {
+  // Идентификатор правила группы безопасности.
+  string security_group_rule_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListSecurityGroupRuleOperationsRequest {
+  // Идентификатор правила группы безопасности.
+  string security_group_rule_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListSecurityGroupRuleOperationsResponse {
+  // Список операций, выполненных над заданной группой безопасности.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+ 
+
+service SecurityGroupService {
+
+  // Создание группы безопасности.
+  rpc Create (CreateSecurityGroupRequest) returns (Operation);
+
+  // Обновление группы безопасности.
+  rpc Update (UpdateSecurityGroupRequest) returns (Operation);
+
+  // Получение информации о группе безопасности.
+  rpc Get (GetSecurityGroupRequest) returns (SecurityGroup);
+
+  // Получение списка групп безопасности.
+  rpc List (ListSecurityGroupsRequest) returns (ListSecurityGroupsResponse);
+
+  // Удаление группы безопасности.
+  rpc Delete (DeleteSecurityGroupRequest) returns (Operation);
+
+  // Получение списка операций по группе безопасности.
+  rpc ListOperations (ListSecurityGroupOperationsRequest) returns (ListSecurityGroupOperationsResponse);
+}
+
+// Запрос на создание группы безопасности.
+message CreateSecurityGroupRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название группы безопасности.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание группы безопасности.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Правила группы безопасности.
+  repeated CreateSecurityGroupRule security_group_rules = 5 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Создание правила группы безопасности.
+message CreateSecurityGroupRule {
+  // Описание правила.
+  string description = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // Направление трафика.
+  TrafficDirection direction = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Версия протокола IP.
+  EtherType ether_type = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Протокол.
+  IpProtocol ip_protocol = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Диапазон портов.
+  string port_range = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Префикс IP-адреса.
+  string remote_ip_prefix = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры группы безопасности.
+  SecurityGroupIdentifier remote_security_group = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на обновление группы безопасности.
+message UpdateSecurityGroupRequest {
+  // Идентификатор группы безопасности.
+  string security_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название группы безопасности.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание группы безопасности.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на получение информации о группе безопасности.
+message GetSecurityGroupRequest {
+  // Идентификатор группы безопасности.
+  string security_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка групп безопасности.
+message ListSecurityGroupsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка групп безопасности.
+message ListSecurityGroupsResponse {
+  // Список групп безопасности.
+  repeated SecurityGroup security_groups = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление группы безопасности.
+message DeleteSecurityGroupRequest {
+  // Идентификатор группы безопасности.
+  string security_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListSecurityGroupOperationsRequest {
+  // Идентификатор группы безопасности.
+  string security_group_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListSecurityGroupOperationsResponse {
+  // Список операций, выполненных над заданной группой безопасности.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+ 
+
+// Параметры подсети.
+message Subnet {
+
+  // Идентификатор подсети.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+  
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название подсети.
+  string name = 4 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Описание подсети.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Идентификатор виртуальной сети (VPC).
+  string vpc_id = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Признак основной подсети.
+  bool default = 7 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Адрес подсети.
+  string subnet_address = 8 [(google.api.field_behavior) = OPTIONAL, (google.api.field_behavior) = IMMUTABLE];
+
+  // Признак маршрутизируемой подсети.
+  bool routed_network = 9 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Адрес шлюза.
+  string default_gateway = 10 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Статус подсети.
+  SubnetStatus status = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // DNS серверы.
+  repeated string dns_servers = 12 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  repeated TagLite tags = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    deprecated = true];
+
+  // Дата и время создания подсети.
+  google.protobuf.Timestamp created_at = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения подсети.
+  google.protobuf.Timestamp updated_at = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Основная информация о подсети.
+message SubnetLite {
+  // Идентификатор подсети.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название подсети.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус подсети.
+  SubnetStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Идентификатор или название подсети.
+// Заполняется только одно из полей.
+message SubnetIdentifier {
+  oneof identifier {
+    // Идентификатор подсети.
+    string id = 1 [
+      (google.api.field_behavior) = OPTIONAL
+    ];
+
+    // Название подсети.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Статус подсети.
+enum SubnetStatus {
+  SUBNET_STATUS_UNSPECIFIED = 0;
+  SUBNET_STATUS_CREATED = 1;
+  SUBNET_STATUS_ERROR = 2;
+  SUBNET_STATUS_ERROR_CREATING = 3;
+  SUBNET_STATUS_ERROR_DELETING = 4;
+  SUBNET_STATUS_CREATING = 5;
+  SUBNET_STATUS_DELETING = 6;
+  SUBNET_STATUS_UPDATING = 7;
+}
+
+service SubnetService {
+
+  // Создание подсети.
+  rpc Create (CreateSubnetRequest) returns (Operation );
+
+  // Обновление подсети.
+  rpc Update (UpdateSubnetRequest) returns (Operation );
+
+  // Получение информации о подсети.
+  rpc Get (GetSubnetRequest) returns (Subnet);
+
+  // Получение списка подсетей.
+  rpc List (ListSubnetsRequest) returns (ListSubnetsResponse);
+
+  // Удаление подсети.
+  rpc Delete (DeleteSubnetRequest) returns (Operation );
+
+  // Получение списка операций по подсети.
+  rpc ListOperations (ListSubnetOperationsRequest) returns (ListSubnetOperationsResponse);
+}
+
+// Запрос на создание подсети.
+message CreateSubnetRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = REQUIRED];
+
+  // Название подсети.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание подсети.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Идентификатор виртуальной сети (VPC).
+  string vpc_id = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак основной подсети.
+  optional bool default = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // CIDR-адрес подсети.
+  string subnet_address = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Маска подсети.
+  int32 prefix_length = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак маршрутизируемой подсети.
+  // Если передан subnet_address, то routed_network автоматически устанавливается в true.
+  optional bool routed_network = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Адрес шлюза.
+  string default_gateway = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // DNS-серверы.
+  repeated string dns_servers = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 12 [
+    deprecated = true
+  ];
+}
+
+// Запрос на обновление подсети.
+message UpdateSubnetRequest {
+  // Идентификатор подсети.
+  string subnet_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название подсети.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание подсети.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак основной подсети.
+  optional bool default = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Признак маршрутизируемой подсети.
+  optional bool routed_network = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // DNS-серверы.
+  repeated string dns_servers = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на получение информации о подсети.
+message GetSubnetRequest {
+  // Идентификатор подсети.
+  string subnet_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка подсетей.
+message ListSubnetsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка подсетей.
+message ListSubnetsResponse {
+  // Список подсетей.
+  repeated Subnet subnets = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление подсети.
+message DeleteSubnetRequest {
+  // Идентификатор подсети.
+  string subnet_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListSubnetOperationsRequest {
+  // Идентификатор подсети.
+  string subnet_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2  [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListSubnetOperationsResponse {
+  // Список операций, выполненных над заданной подсетью.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+ 
+
+
+// Обертка для repeated TagIdentifier.
+message TagIdentifierSequence {
+  // Идентификатор или название тега.
+  repeated TagIdentifier value = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Идентификатор или название тега.
+// Заполняется только одно из полей.
+message TagIdentifier {
+  oneof identifier {
+    // Идентификатор тега.
+    string id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Название тега.
+    string name = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Основная информация о теге.
+message TagLite {
+  // Идентификатор тега.
+  string id = 1  [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название тега.
+  string name = 2  [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Цвет тега.
+  string color = 3  [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+ 
+
+
+
+ 
+
+// Параметры виртуальной машины.
+message Vm {
+
+  // Идентификатор виртуальной машины.
+  string id = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Идентификатор проекта.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED, (google.api.field_behavior) = IMMUTABLE];
+
+  // Параметры зоны доступности.
+  ZoneLite zone = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название виртуальной машины.
+  string name = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание виртуальной машины.
+  string description = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Значок виртуальной машины в формате SVG.
+  string icon = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак виртуальной машины, заблокированной для изменений.
+  bool locked = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус виртуальной машины.
+  VmStatus status = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры флейвора.
+  FlavorLite flavor = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры группы размещения.
+  PlacementGroupLite placement_group = 10 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Параметры сетевого интерфейса.
+  repeated InterfaceLite interfaces = 11 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Параметры диска.
+  repeated DiskLite disks = 12 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Метаданные виртуальной машины.
+  repeated MetadataFieldLite metadata_fields = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // WebSocket URL виртуальной консоли.
+  string remote_console_url = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // WebSocket URL удаленной консоли.
+  string remote_console_ws = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Тип удаленной консоли.
+  RemoteConsoleProtocol remote_console_protocol = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус гостевого агента.
+  GuestAgentStatus guest_agent_state = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Параметры тегов.
+  repeated TagLite tags = 18 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    deprecated = true];
+
+  // Дата и время создания виртуальной машины.
+  google.protobuf.Timestamp created_at = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Дата и время изменения виртуальной машины.
+  google.protobuf.Timestamp updated_at = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Поля метаданных.
+message MetadataFieldLite {
+  // Идентификатор поля метаданных.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Идентификатор метаданных.
+  string metadata_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название.
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Отображаемое название.
+  string display_name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Значение.
+  string value = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Основная информация о виртуальной машине.
+message VmLite {
+  // Идентификатор виртуальной машины.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название виртуальной машины.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Статус виртуальной машины.
+  VmStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Идентификатор или название виртуальной машины.
+// Заполняется только одно из полей.
+message VmIdentifier {
+  oneof identifier {
+    // Идентификатор виртуальной машины.
+    string id = 1  [
+      (google.api.field_behavior) = OPTIONAL
+    ];
+
+    // Название виртуальной машины.
+    string name = 2  [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Метаданные образа виртуальной машины.
+// Содержит значение метаданных, которое может быть строкового, числового или логического типа.
+// Используется для передачи различных параметров образа, таких как текстовая информация, логин, пароль, email и т.д.
+// Пример: "name": {"stringValue": "user1" },"hostname": {"stringValue": "hostname"},"linux_password":{"stringValue":"Qwe12341!"}
+message VmImageMetadataValue {
+  oneof metadata_value {
+    // Значение метаданных образа строкового типа.
+    string string_value = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Значение метаданных образа числового типа.
+    int32 int_value = 2 [(google.api.field_behavior) = OPTIONAL];
+
+    // Значение метаданных образа логического типа.
+    bool bool_value = 3 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Статус виртуальной машины.
+enum VmStatus {
+  VM_STATUS_UNSPECIFIED = 0;
+  VM_STATUS_RUNNING = 1;
+  VM_STATUS_STOPPED = 2;
+  VM_STATUS_ERROR = 3;
+  VM_STATUS_ERROR_CREATING = 4;
+  VM_STATUS_ERROR_DELETING = 5;
+  VM_STATUS_CREATING = 6;
+  VM_STATUS_STARTING = 7;
+  VM_STATUS_STOPPING = 8;
+  VM_STATUS_REBOOTING = 9;
+  VM_STATUS_DELETING = 10;
+  VM_STATUS_UPDATING = 11;
+}
+
+// Тип удаленной консоли.
+enum RemoteConsoleProtocol {
+  REMOTE_CONSOLE_PROTOCOL_UNSPECIFIED = 0;
+  REMOTE_CONSOLE_PROTOCOL_VNC = 1;
+  REMOTE_CONSOLE_PROTOCOL_SERIAL = 2;
+}
+
+// Статус гостевого агента.
+enum GuestAgentStatus {
+  GUEST_AGENT_STATUS_UNSPECIFIED = 0;
+  GUEST_AGENT_STATUS_ENABLED = 1;
+  GUEST_AGENT_STATUS_DISABLED = 2;
+  GUEST_AGENT_STATUS_UNAVAILABLE = 3;
+  GUEST_AGENT_STATUS_NOT_INSTALLED = 4;
+  GUEST_AGENT_STATUS_ERROR = 5;
+}
+
+// Статус виртуальной машины.
+enum PowerStatus {
+  POWER_STATUS_UNSPECIFIED = 0;
+  POWER_STATUS_POWER_ON = 1;
+  POWER_STATUS_POWER_OFF = 2;
+  POWER_STATUS_REBOOT = 3;
+}
+ 
+
+
+
+ 
+
+service VirtualMachineService {
+
+  // Создание виртуальной машины.
+  rpc Create (CreateVmRequest) returns (Operation );
+
+  // Обновление виртуальной машины.
+  rpc Update (UpdateVmRequest) returns (Operation );
+
+  // Получение информации о виртуальной машине.
+  rpc Get (GetVmRequest) returns (Vm);
+
+  // Получение списка виртуальных машин.
+  rpc List (ListVmsRequest) returns (ListVmsResponse);
+
+  // Удаление виртуальной машины.
+  rpc Delete (DeleteVmRequest) returns (Operation);
+
+  // Получение списка операций по виртуальной машине.
+  rpc ListOperations (ListVmOperationsRequest) returns (ListVmOperationsResponse);
+
+  // Удаление пароля виртуальной машины.
+  rpc DeletePassword (DeletePasswordRequest) returns (Operation);
+
+  // Запуск удаленной консоли.
+  rpc RemoteConsole (RemoteConsoleRequest) returns (Operation);
+
+  // Установка пароля виртуальной машины.
+  rpc SetPassword (SetPasswordRequest) returns (Operation);
+
+  // Установка состояния питания виртуальной машины.
+  rpc SetPowerState (SetPowerStateRequest) returns (Operation);
+
+  // Изменение операционной системы виртуальной машины.
+  rpc Rebuild (RebuildVmRequest) returns (Operation);
+}
+
+// Запрос на создание виртуальной машины.
+message CreateVmRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры зоны доступности.
+  ZoneIdentifier zone = 2 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Название виртуальной машины.
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Описание виртуальной машины.
+  string description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Поле для автоматической настройки виртуальной машины при запуске.
+  string cloud_init_userdata = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры флейвора.
+  FlavorIdentifier flavor = 6 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+
+  // Параметры группы размещения.
+  PlacementGroupIdentifier placement_group = 7 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры сетевого интерфейса.
+  repeated CreateVmInterface interfaces = 8 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Deprecated
+  // Параметры рутового диска.
+  // Если не указан primary_disk, должен быть указан хотя бы один диск в disks, первый из указанных станет загрузочным.
+  // Если указаны primary_disk и disks, значение primary_disk будет проигнорировано в пользу disks.
+  CreateVmDisk primary_disk = 9 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+
+  // Deprecated
+  // Параметры второстепенных дисков.
+  // Если указаны secondary_disks и disks, значение secondary_disks будет проигнорировано в пользу disks.
+  repeated CreateVmDisk secondary_disks = 10 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+
+  // Параметры дисков. Первый диск в списке станет загрузочным для виртуальной машины.
+  repeated CreateVmDisk disks = 13 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Метаданные образа.
+  // Для некоторых образов поле является обязательным.
+  map<string, VmImageMetadataValue> image_metadata = 11 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  TagIdentifierSequence tags = 12 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true];
+}
+
+// Создание диска виртуальной машины.
+message CreateVmDisk {
+  oneof disk {
+    // Параметры диска.
+    DiskIdentifier disk_identifier = 1 [
+      (google.api.field_behavior) = OPTIONAL
+    ];
+
+    // Параметры диска.
+    DiskSpecs disk_specs = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Параметры для создания нового диска.
+message DiskSpecs {
+  // Название диска.
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Размер диска.
+  int32 size = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры типа диска.
+  DiskTypeIdentifier disk_type = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры образа (для корневого диска).
+  ImageIdentifier image = 4 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// Создание сетевого интерфейса виртуальной машины.
+message CreateVmInterface {
+  oneof interface {
+    // Параметры сетевого интерфейса.
+    InterfaceIdentifier interface_identifier = 1 [
+      (google.api.field_behavior) = OPTIONAL
+    ];
+
+    // Параметры сетевого интерфейса.
+    InterfaceSpecs interface_specs = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// Параметры для создания нового сетевого интерфейса.
+message InterfaceSpecs {
+  // Внутренний IP-адрес.
+  string ip_address = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // Возможность добавить сетевой интерфейс в группу безопасности: true — можно, false — нельзя.
+  optional bool interface_security_enabled = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры назначенного IP-адреса.
+  ExternalIpSpecs external_ip = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Тип интерфейса.
+  InterfaceType type = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры подсети.
+  SubnetIdentifier subnet = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры группы безопасности.
+  SecurityGroupIdentifierSequence security_groups = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на обновление виртуальной машины.
+message UpdateVmRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Название виртуальной машины.
+  optional string name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Описание виртуальной машины.
+  optional string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Параметры флейвора.
+  optional FlavorIdentifier flavor = 4 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // Параметры тегов.
+  optional TagIdentifierSequence tags = 5 [
+    (google.api.field_behavior) = OPTIONAL,
+    deprecated = true
+  ];
+}
+
+// Запрос на получение информации о виртуальной машине.
+message GetVmRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка виртуальных машин.
+message ListVmsRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2  [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Имя поля по которому производится сортировка.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка виртуальных машин.
+message ListVmsResponse {
+  // Список виртуальных машин.
+  repeated Vm vms = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление виртуальной машины.
+message DeleteVmRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка операций.
+message ListVmOperationsRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка операций.
+message ListVmOperationsResponse {
+  // Список операций, выполненных над заданной виртуальной машиной.
+  repeated Operation  operations = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+// Запрос на удаление пароля виртуальной машины.
+message DeletePasswordRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Логин виртуальной машины.
+  string login = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Запрос на запуск удаленной консоли.
+message RemoteConsoleRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Тип удаленной консоли.
+  RemoteConsoleProtocol protocol = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на установку пароля виртуальной машины.
+message SetPasswordRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Логин виртуальной машины.
+  string login = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Пароль виртуальной машины.
+  string password = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на установку состояние питания виртуальной машине.
+message SetPowerStateRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Статус виртуальной машины.
+  PowerStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на изменение операционной системы виртуальной машины.
+message RebuildVmRequest {
+  // Идентификатор виртуальной машины.
+  string vm_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Параметры образа.
+  ImageIdentifier image = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Метаданные образа.
+  map<string, VmImageMetadataValue> image_metadata = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+ 
+
+// Параметры зоны доступности.
+message Zone {
+
+  // Идентификатор зоны доступности.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название зоны доступности.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Описание зоны доступности.
+  string description = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Отображаемое название зоны доступности.
+  string display_name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Короткое название зоны доступности.
+  string short_name = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Признак, который указывает, включена ли зона доступности.
+  bool enabled = 6 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+
+  // Признак зоны доступности по умолчанию.
+  bool default = 7 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.field_behavior) = IMMUTABLE];
+}
+
+// Основная информация о зоне доступности.
+message ZonePlacementGroupLite {
+  // Идентификатор зоны доступности.
+  string id = 1  [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название зоны доступности.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+ 
+
+// Основная информация о зоне доступности.
+message ZoneLite {
+  // Идентификатор зоны доступности.
+  string id = 1  [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Название зоны доступности.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Флаг указывающий, доступна ли зона для использования.
+  bool enabled = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Обертка для repeated ZoneIdentifier.
+message ZoneIdentifierSequence {
+  // Идентификатор или название зоны доступности.
+  repeated ZoneIdentifier value = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Идентификатор или название зоны доступности.
+// Заполняется только одно из полей.
+message ZoneIdentifier {
+  oneof identifier {
+    // Идентификатор зоны доступности.
+    string id = 1  [(google.api.field_behavior) = OPTIONAL];
+
+    // Название зоны доступности.
+    string name = 2  [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+ 
+
+service ZoneService {
+
+  // Получение информации о зонах доступности.
+  rpc Get (GetZoneRequest) returns (Zone);
+
+  // Получение списка зон доступности.
+  rpc List (ListZonesRequest) returns (ListZonesResponse);
+}
+
+// Запрос на получение информации о зоне доступности.
+message GetZoneRequest {
+  // Идентификатор зоны доступности.
+  string zone_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Запрос на получение списка зон доступности.
+message ListZonesRequest {
+  // Идентификатор проекта.
+  string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Максимальное количество результатов на странице ответа.
+  int64 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Токен запрашиваемой страницы с результатами.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Выражение фильтрующее ответ.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Ответ на запрос по получению списка зон доступности.
+message ListZonesResponse {
+  // Список зон доступности.
+  repeated Zone zones = 1;
+
+  // Токен следующей страницы с результатами.
+  string next_page_token = 2;
+}
+
+message Operation {
+  // Идентификатор операции.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Информация о ресурсе, над которым производится операция.
+  // Строится следующим образом: urn:cloud:SERVICE:ZONE_OPT:PROJECT_OPT:RESOURCE_TYPE_OPT.
+  // Пример: urn:cloud:lbaas::54295782-7aef-43e6-b33b-c9735938677a:backend
+  string resource_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Уникальный идентификатор ресурса, над которым производится операция.
+  // Пример: 54295782-7aef-43e6-b33b-c9735938677a
+  string resource_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Время создания операции.
+  google.protobuf.Timestamp created_at = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  reserved 5, 9;
+
+  // Время последнего изменения операции.
+  google.protobuf.Timestamp updated_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Флаг завершенности операции.
+  // Если значение `false`, то операция в процессе выполнения.
+  // Если значение `true`, то операция завершена и поле `error` может быть заполнено.
+  bool done = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Описание операции. От 0 до 255 символов.
+  string description = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Результат операции.
+  // Если `done === false`, то `error` не будет заполнен.
+  // Если `done === true`, то в случае ошибки `error` может быть заполнен.
+  oneof result {
+    // Результат операции в случае ошибки.
+    google.rpc.Status error = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+}

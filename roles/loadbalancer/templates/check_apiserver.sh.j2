@@ -1,0 +1,11 @@
+#!/bin/sh
+
+errorExit() {
+    echo "*** $*" 1>&2
+    exit 1
+}
+
+curl http://localhost:{{ haproxy_frontend_port }}/healthz || errorExit "Error GET http://localhost:{{ haproxy_frontend_port }}/healthz"
+if ip addr | grep -q {{ APISERVER_VIP }}; then
+    curl http://{{ APISERVER_VIP }}:{{ haproxy_frontend_port }}/healthz || errorExit "Error GET http://{{ APISERVER_VIP }}:{{ haproxy_frontend_port }}/healthz"
+fi

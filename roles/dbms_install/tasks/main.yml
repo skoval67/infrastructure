@@ -1,0 +1,24 @@
+- name: Install dependencies
+  ansible.builtin.package:
+    name: "{{ requirements[ansible_facts.os_family].common + requirements[ansible_facts.os_family][dbms] }}"
+    state: present
+
+- name: Creating dbms owner
+  ansible.builtin.user:
+    name: "{{ dbmsadmin }}"
+    shell: /bin/false
+
+- name: Install Database Management System
+  dbms_install:
+    dbms: "{{ dbms }}"
+    dbmsadmin: "{{ dbmsadmin }}"
+    dbms_version: "{{ dbms_version }}"
+    compiler_options: "{{ compiler_options }}"
+    cleanup_sources: "{{ cleanup_sources }}"
+  async: "{{ 43200 if dbms != 'postgresql' else 0 }}"
+  poll: "{{ 60 if dbms != 'postgresql' else 0 }}"
+  register: dbms
+
+- name: print var
+  debug:
+    var: dbms

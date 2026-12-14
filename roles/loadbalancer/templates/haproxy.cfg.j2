@@ -1,0 +1,78 @@
+global
+  log /dev/log  local0
+  log /dev/log  local1 notice
+  chroot /var/lib/haproxy
+  stats socket /run/haproxy/admin.sock mode 660 level admin
+  stats timeout 30s
+  user haproxy
+  group haproxy
+  daemon
+{% for global_var in haproxy_global_vars %}
+  {{ global_var }}
+{% endfor %}
+
+defaults
+  log global
+  option dontlognull
+  timeout http-request    10s
+  timeout queue           20s
+  timeout connect         10s
+  timeout client          1m
+  timeout server          1m
+  timeout check           10s
+  errorfile 400 /etc/haproxy/errors/400.http
+  errorfile 403 /etc/haproxy/errors/403.http
+  errorfile 408 /etc/haproxy/errors/408.http
+  errorfile 500 /etc/haproxy/errors/500.http
+  errorfile 502 /etc/haproxy/errors/502.http
+  errorfile 503 /etc/haproxy/errors/503.http
+  errorfile 504 /etc/haproxy/errors/504.http
+
+listen stats
+  bind *:8404
+  mode http
+  stats enable
+  stats uri /stats
+  stats refresh 10s
+  acl allowed src 127.0.0.1 192.168.0.0/16
+  http-request deny if !allowed
+
+frontend k8s-api-front
+  bind *:{{ k8s_api_port }}
+  mode tcp
+  option tcplog
+  maxconn 20000
+  default_backend k8s-api-back
+
+backend k8s-api-back
+    mode tcp
+    balance leastconn
+{% for backend in kube_control_plane %}
+  server master{{ loop.index }} {{ hostvars[backend]['ansible_default_ipv4']['address'] }}:6443 check inter 3s fall 3 rise 2 slowstart 30s
+{% endfor %}
+
+frontend httpfrontend
+  mode tcp
+  bind :80
+  option tcplog
+  default_backend k8s_nodes_http
+
+backend k8s_nodes_http
+  mode tcp
+  balance leastconn
+{% for backend in kube_workers %}
+  server node{{ loop.index }} {{ hostvars[backend]['ansible_default_ipv4']['address'] }}:{{ k8s_ingress_http_NodePort }} check inter 3s fall 3 rise 2 slowstart 30s
+{% endfor %}
+
+frontend securefrontend
+  mode tcp
+  bind *:443
+  option tcplog
+  default_backend k8s_nodes_secure
+
+backend k8s_nodes_secure
+  mode tcp
+  balance leastconn
+{% for backend in kube_workers %}
+  server node{{ loop.index }} {{ hostvars[backend]['ansible_default_ipv4']['address'] }}:{{ k8s_ingress_https_NodePort }} check inter 3s fall 3 rise 2 slowstart 30s
+{% endfor %}

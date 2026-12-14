@@ -1,0 +1,29 @@
+---
+# tasks file for Void osupgrade
+
+- name: Synchronize repositories and upgrade all packages
+  ansible.builtin.command:
+    argv:
+      - xbps-install
+      - -Syu
+  register: upgrade_result
+  until: upgrade_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Remove orphaned packages
+  ansible.builtin.command:
+    argv:
+      - xbps-remove
+      - -o
+  register: remove_result
+  until: remove_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Clean package cache
+  ansible.builtin.command:
+    argv:
+      - xbps-remove
+      - -O
+  changed_when: false

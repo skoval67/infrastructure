@@ -1,0 +1,36 @@
+---
+# tasks file for Gentoo osupgrade
+
+- name: Synchronize Portage repository
+  ansible.builtin.command:
+    argv:
+      - emerge
+      - --sync
+  register: sync_result
+  until: sync_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Upgrade all packages
+  ansible.builtin.command:
+    argv:
+      - emerge
+      - --update
+      - --deep
+      - --newuse
+      - --with-bdeps=y
+      - @world
+  register: upgrade_result
+  until: upgrade_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Remove unused dependencies
+  ansible.builtin.command:
+    argv:
+      - emerge
+      - --depclean
+  register: depclean_result
+  until: depclean_result is succeeded
+  retries: 3
+  delay: 10

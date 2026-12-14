@@ -1,0 +1,101 @@
+---
+# tasks file for xray
+- name: Install requirements
+  when: ansible_facts.os_family != 'Gentoo'
+  ansible.builtin.package:
+    name: "{{ requirements }}"
+    state: present
+    update_cache: true
+
+- name: Create user
+  ansible.builtin.user:
+    name: xray
+    comment: Xray daemon user
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Download xray
+  ansible.builtin.get_url:
+    url: https://github.com/XTLS/Xray-core/releases/download/{{ INSTALL_VERSION }}/Xray-linux-64.zip
+    dest: /tmp/
+    mode: "0644"
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "/usr/local/{{ item }}/xray"
+    state: directory
+    owner: xray
+    group: xray
+    mode: '0755'
+  loop: ['share', 'etc']
+
+- name: Create logs directory
+  ansible.builtin.file:
+    path: /var/log/xray
+    state: directory
+    owner: xray
+    group: xray
+    mode: '0755'
+
+- name: Extract xray
+  ansible.builtin.unarchive:
+    src: /tmp/Xray-linux-64.zip
+    dest: /usr/local/bin/
+    remote_src: true
+    include: xray
+  notify: Restart xray
+
+- name: Extract geo
+  ansible.builtin.unarchive:
+    src: /tmp/Xray-linux-64.zip
+    dest: /usr/local/share/xray/
+    remote_src: true
+    owner: xray
+    group: xray
+    mode: '0644'
+    include: ['geoip.dat', 'geosite.dat']
+
+- name: Template xray config
+  ansible.builtin.template:
+    src: xray.config.j2
+    dest: /usr/local/etc/xray/config.json
+    owner: xray
+    group: xray
+    mode: "0644"
+  notify: Restart xray
+
+- name: Template xray service
+  ansible.builtin.template:
+    src: xray.service.j2
+    dest: /etc/systemd/system/xray.service
+    mode: "0644"
+  notify: Restart xray
+
+- name: Force systemd to reread configs
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Copy xray logrotate config
+  ansible.builtin.copy:
+    src: xray.logrotate
+    dest: /etc/logrotate.d/xray
+    mode: "0644"
+
+- name: Template iptables rules
+  ansible.builtin.template:
+    src: iptables.rules.j2
+    dest: /etc/iptables.rules
+    mode: "0644"
+  notify: Apply iptables rules
+
+- name: Enable xray
+  ansible.builtin.service:
+    name: xray
+    state: started
+    enabled: true
+
+- name: Show client config
+  tags: [clntcfg]
+  ansible.builtin.debug:
+    msg: "{{ lookup('ansible.builtin.template', 'client.config.j2') | from_json }}"
