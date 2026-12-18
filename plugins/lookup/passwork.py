@@ -1,38 +1,96 @@
 DOCUMENTATION = """
-    name: passwork
+    name: svkov.infrastructure.passwork
     short_description: Retrieve secrets from Passwork
     description:
       - Retrieve secrets from Passwork API.
+    requirements:
+      - cryptography
+      - backoff
+    author:
+      - "Sergey Kovalev (svkovalyov@gmail.com) tg: @mirage707"
     options:
       _terms:
-        description: Secret identifier.
-        required: True
+        description:
+          - Whitespace-separated arguments in key=value format.
+          - Supported keys are secret, token, master_key and url.
+        type: list
+        elements: str
       secret:
-        description: Secret credentials.
+        description:
+          - Secret identifier in Vault/Item[:Field] format.
+          - If the Field is missing, the password is returned.
         type: str
-        required: True
       token:
-        description: Passwork API token.
+        description:
+          - Passwork API access token.
+          - Can also be specified using PASSWORK_TOKEN environment variable.
         type: str
-        required: True
+        env:
+          - name: PASSWORK_TOKEN
       master_key:
-        description: Master key
+        description:
+          - Master key.
+          - Can also be specified using PASSWORK_MASTER_KEY environment variable.
         type: str
-        required: True
+        env:
+          - name: PASSWORK_MASTER_KEY
       url:
-        description: Passwork instance URL.
+        description:
+          - Passwork instance URL.
+          - Can also be specified using PASSWORK_URL environment variable.
         type: str
-        required: True
+        env:
+          - name: PASSWORK_URL
 """
 
 
-from ansible.errors import AnsibleError, AnsibleParserError
+EXAMPLES = """
+  - name: Get password from Passwork. The secret name contains a space.
+    ansible.builtin.debug:
+      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=\"Employee/My Secret\" token=' ~ PASSWORK_TOKEN ~ ' master_key=' ~ PASSWORK_MASTER_KEY ~ ' url=' ~ PASSWORK_URL) }}"
+
+  - name: Get login from Passwork
+    ansible.builtin.debug:
+      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=Employee/MySecret:login') }}"
+    environment:
+      PASSWORK_URL: https://labs.passwork-cloud.ru
+      PASSWORK_TOKEN: "{{ PASSWORK_TOKEN }}"
+      PASSWORK_MASTER_KEY: "{{ PASSWORK_MASTER_KEY }}"
+
+  - name: Get custom field from Passwork
+    ansible.builtin.debug:
+      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=Employee/MySecret:api_token') }}"
+
+  - name: Get secret using named parameters
+    ansible.builtin.debug:
+      msg: "{{ lookup('svkov.infrastructure.passwork',
+                      secret='Employee/MySecret',
+                      token=PASSWORK_TOKEN,
+                      master_key=PASSWORK_MASTER_KEY,
+                      url=PASSWORK_URL) }}"
+
+  - name: Get password using key-value arguments
+    ansible.builtin.debug:
+      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=Employee/Database token=' ~ PASSWORK_TOKEN ~ ' master_key=' ~ PASSWORK_MASTER_KEY ~ ' url=' ~ PASSWORK_URL) }}"
+
+  - name: Use Passwork secret in configuration
+    ansible.builtin.template:
+      src: database.conf.j2
+      dest: /etc/myapp/database.conf
+      mode: '0600'
+    vars:
+      database_password: "{{ lookup('svkov.infrastructure.passwork', 'secret=\"Infrastructure/Production DB\"') }}"
+"""
+
+
+from ansible.errors import AnsibleError
 from ansible.plugins.lookup import LookupBase
 from requests import get, exceptions
 from backoff import on_exception, expo
 from .crypto import decrypt_aes
 from .utils import decrypt_item, get_encryption_key, decrypt_item_customs
-import os
+from shlex import split
+# import os
 import hashlib
 
 
@@ -43,12 +101,12 @@ class GetRequest:
     __apiurl (str): базовый url к серверу api
     """
     def __init__(self, api_host):
-        self.__apiurl = f"https://{api_host}"+"{0}"
+        self.__apiurl = f"{api_host}"+"{0}"
 
     @on_exception(expo, exceptions.RequestException, max_time=5, max_tries=3)
     def __call__(self, data: dict) -> dict:
         # обращение методом GET к API, возвращает словарь, созданый из поля text
-        ret = get(self.__apiurl.format(data["endpoint"]), headers=data['headers'], params=data['query_string'])
+        ret = get(self.__apiurl.format(data["endpoint"]), headers=data['headers'], params=data['query_string'], timeout=(5, 30))
         ret.raise_for_status()
         return ret.json()
 
@@ -71,7 +129,7 @@ class ApiRequest:
             "query_string": dict()
         }
         keys = self.get("/api/v1/users/keys")["keys"]
-        self.user_private_key = decrypt_aes(keys["privateEncrypted"], master_key)
+        self._user_private_key = decrypt_aes(keys["privateEncrypted"], master_key)
 
     def get(self, endpoint, query_string = None):
         self._data["endpoint"] = endpoint
@@ -90,7 +148,7 @@ class ApiRequest:
             field = field.strip()
         else:
             item = item_path
-            field = None
+            field = 'password'
 
         vault = vault.strip()
         item = item.strip()
@@ -130,7 +188,7 @@ class ApiRequest:
 
         raise AnsibleError(f"Field '{field}' not found in Item '{item_data.get('name')}'")
 
-    def get_item(self, vault_name, item_name, field=None):
+    def get_item(self, vault_name, item_name, field):
         vault_id = self.get_vault_id(vault_name)
 
         items = self.get("/api/v1/items", query_string={"vaultId": vault_id})
@@ -142,7 +200,7 @@ class ApiRequest:
         encrypted_key = get_encryption_key(
             item_data["vaultMasterKeyEncrypted"],
             item_data["keyEncrypted"],
-            self.user_private_key
+            self._user_private_key
         )
         try:
             self.decrypt_secret(item_data, encrypted_key)
@@ -155,48 +213,35 @@ class ApiRequest:
 class LookupModule(LookupBase):
     def run(self, terms, variables=None, **kwargs):
         self.set_options(var_options=variables, direct=kwargs)
+        
+        option_names = ("secret", "token", "master_key", "url")
 
-        # Читаем параметры из окружения или переменных плейбука
-        api_url = (os.environ.get('PASSWORK_URL') or self.get_option('url'))
-        api_token = (os.environ.get('PASSWORK_TOKEN') or self.get_option('token'))
-        secret = self.get_option('secret')
-        master_key = self.get_option('master_key')
+        # Получаем именованные параметры
+        options = { name: self.get_option(name) for name in option_names }
 
-        if not api_url:
-            raise AnsibleError("Passwork URL is not defined")
-        if not api_token:
-            raise AnsibleError("Passwork API token is not defined")
-        if not secret:
-            raise AnsibleError("Passwork secret is not defined")
-        if not master_key:
-            raise AnsibleError("Passwork master key is not defined")
+        # Разбиваем terms на отдельные key=value
+        for term in terms:
+            for argument in split(term):
+                if "=" not in argument:
+                    raise AnsibleError(f"Invalid argument '{argument}'. Expected key=value format.")
 
-        ret = []
-        try:
-            api = ApiRequest(api_url, api_token, master_key)
-            vault, item, field = api.parse_secret_path(secret)
-            ret.append(api.get_item(vault, item, field))
-        except Exception as e:
-            raise AnsibleParserError(f"Cannot make request: {e}") from e
+                name, value = argument.split("=", 1)
 
-        # for term in terms:
-        #     # Отправляем запрос к API Passwork для получения пароля по его ID
-        #     # Эндпоинт зависит от версии Passwork (v7 использует api/v1/passwords/...)
-        #     req_url = f"{api_url.rstrip('/')}/api/v1/passwords/{term}"
-        #     req = urllib.request.Request(req_url)
-        #     req.add_header('Authorization', f"Bearer {api_token}")
-        #     req.add_header('Accept', 'application/json')
-            
-        #     try:
-        #         with urllib.request.urlopen(req) as response:
-        #             data = json.loads(response.read().decode())
-        #             # Извлекаем сам пароль из ответа Passwork
-        #             password = data.get('data', {}).get('password')
-        #             if password:
-        #                 ret.append(password)
-        #             else:
-        #                 raise AnsibleError(f"Пароль с ID {term} не найден в ответе Passwork")
-        #     except Exception as e:
-        #         raise AnsibleError(f"Ошибка при запросе к Passwork для ID {term}: {str(e)}")
-                
-        return ret
+                if name not in option_names:
+                    raise AnsibleError(f"Unknown parameter '{name}'. Allowed parameters: {', '.join(option_names)}")
+
+                if options[name] is not None:
+                    raise AnsibleError(f"Parameter '{name}' specified more than once")
+
+                options[name] = value
+
+        # Проверяем обязательные параметры
+        missing = [name for name, value in options.items() if value is None or value == ""]
+
+        if missing:
+            raise AnsibleError(f"Missing required parameter(s): {', '.join(missing)}")
+
+        api = ApiRequest(options["url"], options["token"], options["master_key"])
+        vault, item, field = api.parse_secret_path(options["secret"])
+
+        return [api.get_item(vault, item, field)]
