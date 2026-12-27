@@ -20,10 +20,10 @@ options:
     plugin:
         description:
             - Name of this inventory plugin.
-            - Must be C(svkov.infrastructure.selectel).
+            - Must be C(skov.infrastructure.selectel).
         required: true
         choices:
-            - svkov.infrastructure.selectel
+            - skov.infrastructure.selectel
 
     auth:
         description:
@@ -89,7 +89,7 @@ EXAMPLES = r'''
 # Example 1: Retrieve all projects and all available regions.
 # File: inventory.selectel.yml
 
-plugin: svkov.infrastructure.selectel
+plugin: skov.infrastructure.selectel
 
 auth:
   username: my-selectel-user
@@ -101,7 +101,7 @@ auth:
 
 # Example 2: Retrieve specific projects and regions.
 
-plugin: svkov.infrastructure.selectel
+plugin: skov.infrastructure.selectel
 
 auth:
   username: my-selectel-user
@@ -122,7 +122,7 @@ ansible_user: ubuntu
 
 # Example 3: Use Selectel server tags and constructed features.
 
-plugin: svkov.infrastructure.selectel
+plugin: skov.infrastructure.selectel
 
 auth:
   username: my-selectel-user
@@ -159,7 +159,7 @@ compose:
 
 from ansible.errors import AnsibleError
 from ansible.plugins.inventory import BaseInventoryPlugin, Constructable
-from ansible_collections.svkov.infrastructure.plugins.module_utils import GetRequest, PostRequest
+from ansible_collections.skov.infrastructure.plugins.module_utils import GetRequest, PostRequest
 
 
 class ApiRequest:
@@ -282,7 +282,7 @@ class ApiRequest:
 
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
-    NAME = "svkov.infrastructure.selectel"
+    NAME = "skov.infrastructure.selectel"
 
     def verify_file(self, host_path):
         """Проверяет, подходит ли файл конфигурации для этого плагина."""

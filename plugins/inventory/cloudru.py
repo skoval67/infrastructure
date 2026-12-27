@@ -14,10 +14,10 @@ options:
     plugin:
         description:
             - Name of this inventory plugin.
-            - Must be C(svkov.infrastructure.cloudru).
+            - Must be C(skov.infrastructure.cloudru).
         required: True
         type: string
-        choices: ['svkov.infrastructure.cloudru']
+        choices: ['skov.infrastructure.cloudru']
     projects:
         required: True
         description: Ids of projects to get hosts from
@@ -42,7 +42,7 @@ author:
 '''
 
 EXAMPLES = r'''
-plugin: svkov.infrastructure.cloudru
+plugin: skov.infrastructure.cloudru
 
 projects:
   - 0923b8a5-***
@@ -236,7 +236,7 @@ class CloudRuVMClient:
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
 
-    NAME = 'svkov.infrastructure.cloudru'
+    NAME = 'skov.infrastructure.cloudru'
 
     def __init__(self):
         super(InventoryModule, self).__init__()

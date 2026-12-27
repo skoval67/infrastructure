@@ -1,5 +1,5 @@
 DOCUMENTATION = """
-    name: svkov.infrastructure.passwork
+    name: skov.infrastructure.passwork
     short_description: Retrieve secrets from Passwork
     description:
       - Retrieve secrets from Passwork API.
@@ -49,11 +49,11 @@ DOCUMENTATION = """
 EXAMPLES = """
   - name: Get password from Passwork. The secret name contains a space.
     ansible.builtin.debug:
-      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=\"Employee/My Secret\" token=' ~ PASSWORK_TOKEN ~ ' master_key=' ~ PASSWORK_MASTER_KEY ~ ' url=' ~ PASSWORK_URL) }}"
+      msg: "{{ lookup('skov.infrastructure.passwork', 'secret=\"Employee/My Secret\" token=' ~ PASSWORK_TOKEN ~ ' master_key=' ~ PASSWORK_MASTER_KEY ~ ' url=' ~ PASSWORK_URL) }}"
 
   - name: Get login from Passwork
     ansible.builtin.debug:
-      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=Employee/MySecret:login') }}"
+      msg: "{{ lookup('skov.infrastructure.passwork', 'secret=Employee/MySecret:login') }}"
     environment:
       PASSWORK_URL: https://labs.passwork-cloud.ru
       PASSWORK_TOKEN: "{{ PASSWORK_TOKEN }}"
@@ -61,11 +61,11 @@ EXAMPLES = """
 
   - name: Get custom field from Passwork
     ansible.builtin.debug:
-      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=Employee/MySecret:api_token') }}"
+      msg: "{{ lookup('skov.infrastructure.passwork', 'secret=Employee/MySecret:api_token') }}"
 
   - name: Get secret using named parameters
     ansible.builtin.debug:
-      msg: "{{ lookup('svkov.infrastructure.passwork',
+      msg: "{{ lookup('skov.infrastructure.passwork',
                       secret='Employee/MySecret',
                       token=PASSWORK_TOKEN,
                       master_key=PASSWORK_MASTER_KEY,
@@ -73,7 +73,7 @@ EXAMPLES = """
 
   - name: Get password using key-value arguments
     ansible.builtin.debug:
-      msg: "{{ lookup('svkov.infrastructure.passwork', 'secret=Employee/Database token=' ~ PASSWORK_TOKEN ~ ' master_key=' ~ PASSWORK_MASTER_KEY ~ ' url=' ~ PASSWORK_URL) }}"
+      msg: "{{ lookup('skov.infrastructure.passwork', 'secret=Employee/Database token=' ~ PASSWORK_TOKEN ~ ' master_key=' ~ PASSWORK_MASTER_KEY ~ ' url=' ~ PASSWORK_URL) }}"
 
   - name: Use Passwork secret in configuration
     ansible.builtin.template:
@@ -81,13 +81,13 @@ EXAMPLES = """
       dest: /etc/myapp/database.conf
       mode: '0600'
     vars:
-      database_password: "{{ lookup('svkov.infrastructure.passwork', 'secret=\"Infrastructure/Production DB\"') }}"
+      database_password: "{{ lookup('skov.infrastructure.passwork', 'secret=\"Infrastructure/Production DB\"') }}"
 """
 
 
 from ansible.errors import AnsibleError
 from ansible.plugins.lookup import LookupBase
-from ansible_collections.svkov.infrastructure.plugins.module_utils import GetRequest
+from ansible_collections.skov.infrastructure.plugins.module_utils import GetRequest
 from .crypto import decrypt_aes
 from .utils import decrypt_item, get_encryption_key, decrypt_item_customs
 from shlex import split

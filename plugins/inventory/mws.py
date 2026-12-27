@@ -17,10 +17,10 @@ options:
     plugin:
         description:
             - Name of this inventory plugin.
-            - Must be C(svkov.infrastructure.mws).
+            - Must be C(skov.infrastructure.mws).
         required: true
         choices:
-            - svkov.infrastructure.mws
+            - skov.infrastructure.mws
     projects:
         description:
             - List of MWS Cloud project IDs.
@@ -57,7 +57,7 @@ options:
 
 EXAMPLES = r'''
 # mws.yml
-plugin: svkov.infrastructure.mws
+plugin: skov.infrastructure.mws
 
 projects:
   - project-id-1
@@ -83,7 +83,7 @@ groups:
 
 from ansible.errors import AnsibleParserError, AnsibleError
 from ansible.plugins.inventory import BaseInventoryPlugin, Constructable
-from ansible_collections.svkov.infrastructure.plugins.module_utils import GetRequest
+from ansible_collections.skov.infrastructure.plugins.module_utils import GetRequest
 
 class ApiRequest:
     """Клиент MWS Cloud Platform API"""
@@ -111,7 +111,7 @@ class ApiRequest:
 
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
-    NAME = "svkov.infrastructure.mws"
+    NAME = "skov.infrastructure.mws"
 
     def verify_file(self, host_path):
         """Проверяет, подходит ли файл конфигурации для этого плагина."""

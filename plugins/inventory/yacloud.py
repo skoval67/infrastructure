@@ -16,7 +16,7 @@ options:
     plugin:
         description: Token that ensures this is a source file for the plugin.
         required: True
-        choices: ['svkov.infrastructure.yacloud']
+        choices: ['skov.infrastructure.yacloud']
     service_account_file:
         description: Service Account Key file for yacloud connection. If the file is not specified, the IAM token from the environment variable YC_TOKEN is checked.
         default: ""
@@ -45,7 +45,7 @@ author:
 '''
 
 EXAMPLES = r'''
-    plugin: svkov.infrastructure.yacloud
+    plugin: skov.infrastructure.yacloud
     service_account_file: key.json
     yacloud_clouds:
     - cloud-2
@@ -75,7 +75,7 @@ except ImportError:
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
 
-    NAME = 'svkov.infrastructure.yacloud'
+    NAME = 'skov.infrastructure.yacloud'
 
     def verify_file(self, path):
         ''' return true/false if this is possibly a valid file for this plugin to consume '''
