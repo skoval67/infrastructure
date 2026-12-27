@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT-0
+
 DOCUMENTATION = r'''
 name: cloudru
 plugin_type: inventory
@@ -12,10 +14,12 @@ description:
     - Uses a YAML configuration file
 options:
     plugin:
-        description: Token that ensures this is a source file for the plugin.
+        description:
+            - Name of this inventory plugin.
+            - Must be C(skov.infrastructure.cloudru).
         required: True
         type: string
-        choices: ['svkov.infrastructure.cloudru']
+        choices: ['skov.infrastructure.cloudru']
     projects:
         required: True
         description: Ids of projects to get hosts from
@@ -28,6 +32,9 @@ options:
         required: False
         description: Cloudru access token. Either auth_file or access_token must be specified.
         type: string
+        no_log: true
+        env:
+            - name: CLOUDRU_TOKEN
     use_public_ip:
         description: Use of an external address, if the virtual machine has one.
         type: bool
@@ -37,7 +44,7 @@ author:
 '''
 
 EXAMPLES = r'''
-plugin: svkov.infrastructure.cloudru
+plugin: skov.infrastructure.cloudru
 
 projects:
   - 0923b8a5-***
@@ -50,8 +57,8 @@ compose:
   ansible_user: "'admin'"
 
 groups:
-  db: "'db' in cloudru_tags['items']"
-  prod: "'prod' in cloudru_tags['items']"
+  db: "'db' in labels"
+  prod: "'prod' in labels"
   public_servers: ansible_host is defined
   cloudru: cloud_provider == 'cloudru'
 '''
@@ -231,7 +238,7 @@ class CloudRuVMClient:
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
 
-    NAME = 'cloudru'  # used internally by Ansible, it should match the file name but not required
+    NAME = 'skov.infrastructure.cloudru'
 
     def __init__(self):
         super(InventoryModule, self).__init__()
@@ -276,7 +283,7 @@ class InventoryModule(BaseInventoryPlugin, Constructable):
                         continue
 
                     host_vars = {
-                        "cloudru_tags": {"items": [tag.name for tag in vm.tags]},
+                        "labels": [tag.name for tag in vm.tags],
                         "cloudru_project_id": project_id,
                         "cloudru_vm_id": vm.id,
                         "cloudru_ip_addresses": addrs,
@@ -285,11 +292,11 @@ class InventoryModule(BaseInventoryPlugin, Constructable):
 
                     hostname = vm.name
                     self.inventory.add_host(hostname)
+                    self.inventory.set_variable(hostname, "ansible_host", addrs[0])
 
                     for key, value in host_vars.items():
                         self.inventory.set_variable(hostname, key, value)
                     self._set_composite_vars(self.get_option("compose"), host_vars, hostname)
                     self._add_host_to_composed_groups(self.get_option("groups"), host_vars, hostname)
-                    self.inventory.set_variable(hostname, "ansible_host", addrs[0])
         finally:
             self.client.close()

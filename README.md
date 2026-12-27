@@ -1,157 +1,148 @@
 # Ansible Infrastructure Collection
 
-Ansible collection for multi-cloud infrastructure management, server provisioning, configuration, and automation.
+`skov.infrastructure` is an Ansible collection for multi-cloud inventory, Linux server provisioning, infrastructure service deployment, and routine system administration.
 
-## Overview
+The collection combines dynamic inventory plugins, lookup plugin, a custom database installation module, and reusable roles.
 
-`skoval67.infrastructure` is a collection of Ansible plugins, modules, and roles designed to simplify infrastructure management across multiple cloud providers and server environments.
+## Contents
 
-The collection provides a unified approach to discovering infrastructure resources, managing cloud instances, provisioning servers, installing software, and automating common system administration tasks.
+### Dynamic inventory plugins
 
-It is designed to support infrastructure automation in heterogeneous environments where resources may be distributed across different cloud providers.
+| Plugin FQCN | Provider | Purpose |
+|---|---|---|
+| `skov.infrastructure.selectel` | Selectel | Discover virtual machines in Selectel projects. |
+| `skov.infrastructure.cloudru` | Cloud.ru | Discover compute instances through the Cloud.ru VM API. |
+| `skov.infrastructure.yacloud` | Yandex Cloud | Discover compute instances in Yandex Cloud. |
+| `skov.infrastructure.mws` | MWS | Discover virtual machines through the MWS API. |
 
-## Features
+Inventory plugin options and provider-specific authentication are documented in each plugin's `DOCUMENTATION` string. Use the plugin's actual FQCN and a supported inventory source filename (i.e. `ansible-doc -t inventory skov.infrastructure.selectel`).
 
-- **Multi-cloud dynamic inventory** — discover and inventory virtual machines across supported cloud providers.
-- **Unified inventory interface** — manage hosts from different providers through a consistent Ansible inventory structure.
-- **Server provisioning** — automate initial server configuration and preparation.
-- **Software installation** — reusable roles for installing and configuring common infrastructure components.
-- **Database management** — tools for installing and configuring database management systems.
-- **System administration** — automate routine maintenance and operating system upgrade tasks.
+### Lookup plugins
 
-## Collection Contents
-
-### Inventory plugins
-
-Dynamic inventory plugins retrieve virtual machines from supported cloud providers and make them available to Ansible.
-
-| Plugin | Description |
+| Lookup plugin | Purpose |
 |---|---|
-| `selectel` | Dynamic inventory for Selectel cloud infrastructure |
-| `yandex_cloud` | Dynamic inventory for Yandex Cloud infrastructure |
+| `skov.infrastructure.passwork` | Retrieve/decrypt secrets from Passwork. |
 
-The inventory plugins are intended to provide a consistent inventory structure regardless of the underlying cloud provider.
+Consult the plugin documentation for required parameters and Python dependencies (`ansible-doc -t lookup skov.infrastructure.passwork`).
 
 ### Modules
 
-| Module | Description |
+| Module FQCN | Purpose |
 |---|---|
-| `dbms_install` | Installs and configures supported database management systems |
+| `skov.infrastructure.dbms_install` | Build and install PostgreSQL, MySQL, or MariaDB from source. |
+
+The module installs a new DBMS instance; it is not intended to upgrade or modify an existing installation (`ansible-doc -t module skov.infrastructure.dbms_install`).
 
 ### Roles
 
-| Role | Description |
+| Role FQCN | Description |
 |---|---|
-| `dbms_install` | Database management system installation and configuration |
-| `docker_install` | Docker Engine installation and configuration |
-| `system_upgrade` | Operating system package updates and upgrades |
+| `skov.infrastructure.dbms_install` | Install build dependencies and invoke the custom DBMS installation module. |
+| `skov.infrastructure.docker_install` | Install Docker Engine, containerd, Buildx, and Compose plugin; optionally initialize Swarm. |
+| `skov.infrastructure.l2tp_ipsec_server` | Configure an L2TP/IPsec VPN server using StrongSwan and xl2tpd. |
+| `skov.infrastructure.loadbalancer` | Configure HAProxy for Kubernetes API and ingress NodePort traffic. |
+| `skov.infrastructure.system_hardening` | Apply SSH hardening and configure Fail2Ban. |
+| `skov.infrastructure.system_upgrade` | Upgrade packages on supported Linux distributions. |
+| `skov.infrastructure.vaultwarden` | Deploy Vaultwarden and Traefik with Docker Compose. |
+| `skov.infrastructure.xray` | Install and configure Xray-core and its firewall rules. |
 
-The collection may be extended with additional plugins, modules, and roles as infrastructure automation requirements evolve.
+Each role directory contains a `README.md` with variables, requirements, examples, and implementation notes.
 
 ## Requirements
 
-- Ansible Core
-- Python 3
-- Python SDKs required by the corresponding cloud provider inventory plugins
+- Ansible Core. The collection runtime metadata declares Ansible Core `>=2.15`.
+- Python 3 on the controller.
+- Provider-specific Python libraries for the inventory plugins you use.
+- Additional Ansible collections:
+  - `ansible.posix` for `loadbalancer`.
+  - `community.docker` for Docker Swarm and Docker Compose tasks.
 
-Cloud provider integrations may require additional Python dependencies.
-
-For example:
-
-- Selectel inventory: `openstacksdk`
-- Yandex Cloud inventory: `yandexcloud` and its required dependencies
-
-Install the dependencies required by the integrations you intend to use.
+Some integrations require Python packages such as `requests`, `backoff`, `grpcio`, `PyYAML`, and `cryptography`. Install only the dependencies required by the plugins and providers you use. Check the plugin documentation and provider SDK requirements for the current supported versions.
 
 ## Installation
 
-Install the collection from Ansible Galaxy:
+Install from Ansible Galaxy:
 
 ```bash
-ansible-galaxy collection install skoval67.infrastructure
+ansible-galaxy collection install skov.infrastructure
 ```
 
-To install a specific version:
+Install the collection dependencies:
 
 ```bash
-ansible-galaxy collection install skoval67.infrastructure:1.0.0
+ansible-galaxy collection install ansible.posix community.docker
 ```
 
 ## Usage
 
-### Dynamic inventory
-
-Use the fully qualified collection name (FQCN) when specifying inventory plugins.
-
-Example inventory source for Selectel:
-
-```yaml
-# inventory/selectel.yml
-plugin: skoval67.infrastructure.selectel
-```
-
-Example inventory source for Yandex Cloud:
-
-```yaml
-# inventory/yandex_cloud.yml
-plugin: skoval67.infrastructure.yandex_cloud
-```
-
-The exact configuration options depend on the selected provider. Refer to the individual plugin documentation for authentication, filtering, and host variable configuration.
-
-List discovered hosts:
-
-```bash
-ansible-inventory -i inventory/selectel.yml --list
-```
-
-Display the inventory graph:
-
-```bash
-ansible-inventory -i inventory/selectel.yml --graph
-```
-
-### Using roles
-
-Reference collection roles using their fully qualified names:
+### Use a collection role
 
 ```yaml
 ---
-- name: Configure infrastructure servers
-  hosts: all
+- name: Prepare Linux hosts
+  hosts: linux_servers
   become: true
-
   roles:
-    - skoval67.infrastructure.system_upgrade
-    - skoval67.infrastructure.docker_install
+    - skov.infrastructure.system_upgrade
+    - skov.infrastructure.system_hardening
 ```
 
-Example database installation:
+### Use the DBMS module
 
 ```yaml
 ---
-- name: Install database management system
+- name: Install PostgreSQL from source
   hosts: database
   become: true
-
-  roles:
-    - skoval67.infrastructure.dbms_install
+  tasks:
+    - name: Install PostgreSQL
+      skov.infrastructure.dbms_install:
+        compiler_options:
+          - --prefix=/opt/postgresql
+          - --with-ssl=openssl
+          - --with-systemd
 ```
 
-Role variables and supported operating systems are documented in the corresponding role directories.
+### Use a dynamic inventory source
 
-## Authentication and Credentials
+Example Selectel inventory source:
 
-Cloud provider credentials should be configured using the authentication mechanisms supported by the respective provider SDKs and inventory plugins.
+```yaml
+# inventory/hosts.selectel.yml
+plugin: skov.infrastructure.selectel
+```
 
-Avoid storing passwords, API tokens, private keys, or other sensitive information directly in inventory files or playbooks.
+Example Yandex Cloud inventory source:
 
-Use Ansible Vault or an external secrets management solution to protect sensitive data.
+```yaml
+# inventory/hosts.yc.yml
+plugin: skov.infrastructure.yacloud
+```
 
-## Development
-
-Clone the repository:
+Inspect the available inventory options in the plugin documentation before adding authentication and filters. Then query the inventory:
 
 ```bash
-git clone https://github.com/skoval67/infrastructure.git
-cd infrastructure
+ansible-inventory -i inventory/hosts.selectel.yml --list
+ansible-inventory -i inventory/hosts.yc.yml --graph
+```
+
+## Security
+
+- Store API tokens, passwords, private keys, VPN PSKs, and application admin tokens in Ansible Vault or an external secrets manager.
+- Review firewall-changing roles before applying them to remote hosts.
+- Test SSH hardening and firewall changes on a non-production host and maintain an out-of-band recovery path.
+- Treat rendered client configurations and lookup results as sensitive output.
+
+## Compatibility and implementation notes
+
+- The collection contains provider-specific inventory plugins; not every plugin is usable without its provider credentials and Python dependencies.
+- The `loadbalancer` role currently configures HAProxy. Keepalived-related tasks are present but commented out.
+- The `l2tp_ipsec_server` role currently uses `apt` and is intended for Debian-family systems.
+- The `docker_install` role currently defines repository setup for Debian and RedHat families.
+- The `system_hardening` role currently defines package mappings for Debian and RedHat families.
+- The `system_upgrade` role includes task files for Alpine, Archlinux, Debian, Gentoo, RedHat, SUSE, and Void.
+- Review each role README for its current defaults and operational warnings.
+
+## License
+
+See `galaxy.yml` and the source-file license headers.

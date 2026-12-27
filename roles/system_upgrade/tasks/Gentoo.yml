@@ -19,7 +19,7 @@
       - --deep
       - --newuse
       - --with-bdeps=y
-      - @world
+      - "@world"
   register: upgrade_result
   until: upgrade_result is succeeded
   retries: 3

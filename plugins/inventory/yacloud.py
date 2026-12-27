@@ -1,4 +1,4 @@
-# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: MIT-0
 
 DOCUMENTATION = r'''
 name: yacloud
@@ -7,7 +7,6 @@ short_description: Yandex.Cloud compute inventory source
 requirements:
     - yandexcloud
 extends_documentation_fragment:
-    - inventory_cache
     - constructed
 description:
     - Retrieves virtual machines from Yandex Cloud Compute API
@@ -16,7 +15,7 @@ options:
     plugin:
         description: Token that ensures this is a source file for the plugin.
         required: True
-        choices: ['svkov.infrastructure.yacloud']
+        choices: ['skov.infrastructure.yacloud']
     service_account_file:
         description: Service Account Key file for yacloud connection. If the file is not specified, the IAM token from the environment variable YC_TOKEN is checked.
         default: ""
@@ -45,7 +44,7 @@ author:
 '''
 
 EXAMPLES = r'''
-    plugin: svkov.infrastructure.yacloud
+    plugin: skov.infrastructure.yacloud
     service_account_file: key.json
     yacloud_clouds:
     - cloud-2
@@ -53,7 +52,6 @@ EXAMPLES = r'''
     - default
     yacloud_group_label: group
     ansible_user: admin
-    ansible_ssh_private_key_file: ~/.ssh/id_ed25519
     use_public_ip: true
 '''
 
@@ -76,7 +74,7 @@ except ImportError:
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
 
-    NAME = 'svkov.infrastructure.yacloud'
+    NAME = 'skov.infrastructure.yacloud'
 
     def verify_file(self, path):
         ''' return true/false if this is possibly a valid file for this plugin to consume '''
@@ -167,9 +165,11 @@ class InventoryModule(BaseInventoryPlugin, Constructable):
                 continue
 
             hostname = instance["name"]
+            ansible_user = self.get_option("ansible_user")
             self.inventory.add_host(hostname, group=group)
             self.inventory.set_variable(hostname, "ansible_host", ip)
-            self.inventory.set_variable(hostname, "ansible_user", self.get_option("ansible_user"))
+            if ansible_user:
+                self.inventory.set_variable(hostname, "ansible_user", ansible_user)
             self.inventory.set_variable(hostname, "cloud_provider", "yacloud")
 
             # Поддержка групп и переменных из Constructable (compose, groups, keyed_groups)
