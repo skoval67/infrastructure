@@ -1,5 +1,4 @@
 # `dbms_install`
-=========
 Builds and installs a database management system from source using the collection's `dbms_install` module. The role installs build dependencies, creates the operating-system service account, and then invokes the custom module.
 
 Supported DBMS values are `postgresql`, `mysql`, and `mariadb`.
