@@ -1,4 +1,4 @@
-# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: MIT-0
 
 DOCUMENTATION = r'''
 name: yacloud
@@ -7,7 +7,6 @@ short_description: Yandex.Cloud compute inventory source
 requirements:
     - yandexcloud
 extends_documentation_fragment:
-    - inventory_cache
     - constructed
 description:
     - Retrieves virtual machines from Yandex Cloud Compute API
@@ -166,9 +165,11 @@ class InventoryModule(BaseInventoryPlugin, Constructable):
                 continue
 
             hostname = instance["name"]
+            ansible_user = self.get_option("ansible_user")
             self.inventory.add_host(hostname, group=group)
             self.inventory.set_variable(hostname, "ansible_host", ip)
-            self.inventory.set_variable(hostname, "ansible_user", self.get_option("ansible_user"))
+            if ansible_user:
+                self.inventory.set_variable(hostname, "ansible_user", ansible_user)
             self.inventory.set_variable(hostname, "cloud_provider", "yacloud")
 
             # Поддержка групп и переменных из Constructable (compose, groups, keyed_groups)

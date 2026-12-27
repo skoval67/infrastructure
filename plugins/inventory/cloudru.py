@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT-0
+
 DOCUMENTATION = r'''
 name: cloudru
 plugin_type: inventory

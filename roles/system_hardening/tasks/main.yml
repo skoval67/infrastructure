@@ -2,34 +2,38 @@
 # tasks file for system-hardening
 - name: Disable passwordless login
   ansible.builtin.lineinfile:
-    dest: "{{ sshd_config }}"
+    path: "{{ sshd_config }}"
     state: present
-    regexp: '^#?PasswordAuthentication'
+    regexp: '^\s*#?\s*PasswordAuthentication.*$'
     line: 'PasswordAuthentication no'
+    validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
 - name: Disable login to root via ssh
   ansible.builtin.lineinfile:
-    dest: "{{ sshd_config }}"
-    regexp: '^#?PermitRootLogin.*$'
+    path: "{{ sshd_config }}"
+    regexp: '^\s*#?\s*PermitRootLogin.*$'
     line: 'PermitRootLogin no'
     state: present
+    validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
 - name: Turn on the PubkeyAuthentication
   ansible.builtin.lineinfile:
-    dest: "{{ sshd_config }}"
-    regexp: '^#?PubkeyAuthentication.*$'
+    path: "{{ sshd_config }}"
+    regexp: '^\s*#?\s*PubkeyAuthentication.*$'
     line: 'PubkeyAuthentication yes'
     state: present
+    validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
 - name: Turn off the KbdInteractiveAuthentication
   ansible.builtin.lineinfile:
-    dest: "{{ sshd_config }}"
-    regexp: '^#?KbdInteractiveAuthentication.*$'
+    path: "{{ sshd_config }}"
+    regexp: '^\s*#?\s*KbdInteractiveAuthentication.*$'
     line: 'KbdInteractiveAuthentication no'
     state: present
+    validate: /usr/sbin/sshd -t -f %s
   notify: Restart sshd
 
 - name: Installing the required packages

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT-0
+
 from requests import get, post, exceptions
 from backoff import on_exception, expo
 

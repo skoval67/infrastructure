@@ -68,7 +68,7 @@ Initialize a Swarm on the selected host:
   hosts: swarm_managers
   become: true
   roles:
-    - role: svkov.infrastructure.docker_install
+    - role: skov.infrastructure.docker_install
       vars:
         init_swarm: true
         ifname: ens4
@@ -86,7 +86,7 @@ Initialize a Swarm on the selected host:
 License
 -------
 
-BSD
+MIT-0
 
 Author Information
 ------------------

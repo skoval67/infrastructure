@@ -79,7 +79,7 @@ MySQL example:
 License
 -------
 
-BSD
+MIT-0
 
 Author Information
 ------------------

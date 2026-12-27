@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT-0
 namespace: skov
 name: infrastructure
 version: 1.0.0
@@ -12,7 +12,7 @@ description: >-
   infrastructure service deployment, and system administration automation.
 
 license:
-  - GPL-3.0-or-later
+  - MIT-0
 
 tags:
   - infrastructure

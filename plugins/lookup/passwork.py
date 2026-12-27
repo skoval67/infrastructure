@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT-0
+
 DOCUMENTATION = """
     name: skov.infrastructure.passwork
     short_description: Retrieve secrets from Passwork
@@ -88,10 +90,10 @@ EXAMPLES = """
 from ansible.errors import AnsibleError
 from ansible.plugins.lookup import LookupBase
 from ansible_collections.skov.infrastructure.plugins.module_utils import GetRequest
-from .crypto import decrypt_aes
-from .utils import decrypt_item, get_encryption_key, decrypt_item_customs
+from ansible_collections.skov.infrastructure.plugins.module_utils.crypto import decrypt_aes
+from ansible_collections.skov.infrastructure.plugins.module_utils.utils import decrypt_item, get_encryption_key, decrypt_item_customs
 from shlex import split
-import hashlib
+from hashlib import sha256
 
 
 class ApiRequest:
@@ -104,7 +106,7 @@ class ApiRequest:
         self.__get = GetRequest(api_host)
         self.__headers = {
             "Authorization": f"Bearer {access_token}",
-            "Passwork-MasterKeyHash": hashlib.sha256(master_key.encode()).hexdigest(),
+            "Passwork-MasterKeyHash": sha256(master_key.encode()).hexdigest(),
             "X-Response-Format": "raw",
         }
         keys = self.get("/api/v1/users/keys")["keys"]

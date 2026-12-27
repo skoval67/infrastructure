@@ -16,9 +16,13 @@
         state: directory
         mode: "0755"
 
+    - name: Set Docker repository distribution
+      ansible.builtin.set_fact:
+        docker_repo_distribution: "{{ 'ubuntu' if ansible_facts.distribution in ['Ubuntu', 'Linux Mint'] else 'debian' }}"
+
     - name: Add Docker’s official GPG key
       ansible.builtin.get_url:
-        url: https://download.docker.com/linux/debian/gpg
+        url: "https://download.docker.com/linux/{{ docker_repo_distribution }}/gpg"
         dest: /etc/apt/keyrings/docker.asc
         mode: "0644"
 

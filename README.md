@@ -15,7 +15,7 @@ The collection combines dynamic inventory plugins, lookup plugin, a custom datab
 | `skov.infrastructure.yacloud` | Yandex Cloud | Discover compute instances in Yandex Cloud. |
 | `skov.infrastructure.mws` | MWS | Discover virtual machines through the MWS API. |
 
-Inventory plugin options and provider-specific authentication are documented in each plugin's `DOCUMENTATION` string. Use the plugin's actual FQCN and a supported inventory source filename (i.e. `ansible-doc -t inventory svkov.infrastructure.selectel`).
+Inventory plugin options and provider-specific authentication are documented in each plugin's `DOCUMENTATION` string. Use the plugin's actual FQCN and a supported inventory source filename (i.e. `ansible-doc -t inventory skov.infrastructure.selectel`).
 
 ### Lookup plugins
 

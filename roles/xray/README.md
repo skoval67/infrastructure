@@ -63,7 +63,7 @@ ansible-playbook site.yml --tags clntcfg
 License
 -------
 
-BSD
+MIT-0
 
 Author Information
 ------------------

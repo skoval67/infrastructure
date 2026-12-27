@@ -1,4 +1,3 @@
-# import os
 import hashlib
 from base64 import b64decode
 from cryptography.hazmat.primitives import padding, serialization, hashes

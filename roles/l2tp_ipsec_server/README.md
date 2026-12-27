@@ -53,3 +53,13 @@ Example Playbook
 
 - The default PSK is a placeholder and must be replaced.
 - The role writes generated configuration files with mode `0600`.
+
+License
+-------
+
+MIT-0
+
+Author Information
+------------------
+
+Sergey Kovalev (svkovalyov@gmail.com) tg: @mirage707

@@ -64,7 +64,7 @@ Example Playbook
 License
 -------
 
-BSD
+MIT-0
 
 Author Information
 ------------------
