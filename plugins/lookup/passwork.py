@@ -85,30 +85,11 @@ EXAMPLES = """
 
 from ansible.errors import AnsibleError
 from ansible.plugins.lookup import LookupBase
-from requests import get, exceptions
-from backoff import on_exception, expo
+from ansible_collections.svkov.infrastructure.plugins.module_utils import GetRequest
 from .crypto import decrypt_aes
 from .utils import decrypt_item, get_encryption_key, decrypt_item_customs
 from shlex import split
-# import os
 import hashlib
-
-
-class GetRequest:
-    """
-    Класс, вызываемый как функция, реализует GET запрос
-    Attributes:
-    __apiurl (str): базовый url к серверу api
-    """
-    def __init__(self, api_host):
-        self.__apiurl = f"{api_host}"+"{0}"
-
-    @on_exception(expo, exceptions.RequestException, max_time=5, max_tries=3)
-    def __call__(self, data: dict) -> dict:
-        # обращение методом GET к API, возвращает словарь, созданый из поля text
-        ret = get(self.__apiurl.format(data["endpoint"]), headers=data['headers'], params=data['query_string'], timeout=(5, 30))
-        ret.raise_for_status()
-        return ret.json()
 
 
 class ApiRequest:
@@ -116,26 +97,19 @@ class ApiRequest:
     Обращение к API Passwork
     Attributes:
     __get (object): ссылка на экземпляр класса, выполняющего GET запросы к API
-    __data (dict): словарь с параметрами запроса
     """
     def __init__(self, api_host, access_token, master_key):
         self.__get = GetRequest(api_host)
-        self._data = {    
-            "headers": {
-                "Authorization": f"Bearer {access_token}",
-                "Passwork-MasterKeyHash": hashlib.sha256(master_key.encode()).hexdigest(),
-                "X-Response-Format": "raw",
-            },
-            "query_string": dict()
+        self.__headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Passwork-MasterKeyHash": hashlib.sha256(master_key.encode()).hexdigest(),
+            "X-Response-Format": "raw",
         }
         keys = self.get("/api/v1/users/keys")["keys"]
         self._user_private_key = decrypt_aes(keys["privateEncrypted"], master_key)
 
     def get(self, endpoint, query_string = None):
-        self._data["endpoint"] = endpoint
-        self._data["query_string"] = query_string
-
-        return self.__get(self._data)
+        return self.__get(endpoint, headers=self.__headers, params=query_string)
 
     def parse_secret_path(self, value):
         try:

@@ -53,7 +53,6 @@ EXAMPLES = r'''
     - default
     yacloud_group_label: group
     ansible_user: admin
-    ansible_ssh_private_key_file: ~/.ssh/id_ed25519
     use_public_ip: true
 '''
 
