@@ -236,7 +236,7 @@ class CloudRuVMClient:
 
 class InventoryModule(BaseInventoryPlugin, Constructable):
 
-    NAME = 'cloudru'
+    NAME = 'svkov.infrastructure.cloudru'
 
     def __init__(self):
         super(InventoryModule, self).__init__()
@@ -281,7 +281,7 @@ class InventoryModule(BaseInventoryPlugin, Constructable):
                         continue
 
                     host_vars = {
-                        "labels": {"items": [tag.name for tag in vm.tags]},
+                        "labels": [tag.name for tag in vm.tags],
                         "cloudru_project_id": project_id,
                         "cloudru_vm_id": vm.id,
                         "cloudru_ip_addresses": addrs,
@@ -290,11 +290,11 @@ class InventoryModule(BaseInventoryPlugin, Constructable):
 
                     hostname = vm.name
                     self.inventory.add_host(hostname)
+                    self.inventory.set_variable(hostname, "ansible_host", addrs[0])
 
                     for key, value in host_vars.items():
                         self.inventory.set_variable(hostname, key, value)
                     self._set_composite_vars(self.get_option("compose"), host_vars, hostname)
                     self._add_host_to_composed_groups(self.get_option("groups"), host_vars, hostname)
-                    self.inventory.set_variable(hostname, "ansible_host", addrs[0])
         finally:
             self.client.close()

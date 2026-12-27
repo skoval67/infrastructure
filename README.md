@@ -4,7 +4,7 @@ Ansible collection for multi-cloud infrastructure management, server provisionin
 
 ## Overview
 
-`skoval67.infrastructure` is a collection of Ansible plugins, modules, and roles designed to simplify infrastructure management across multiple cloud providers and server environments.
+`skov.infrastructure` is a collection of Ansible plugins, modules, and roles designed to simplify infrastructure management across multiple cloud providers and server environments.
 
 The collection provides a unified approach to discovering infrastructure resources, managing cloud instances, provisioning servers, installing software, and automating common system administration tasks.
 
@@ -93,7 +93,7 @@ plugin: skoval67.infrastructure.selectel
 Example inventory source for Yandex Cloud:
 
 ```yaml
-# inventory/yandex_cloud.yml
+# inventory/hosts.yc.yml
 plugin: skoval67.infrastructure.yandex_cloud
 ```
 

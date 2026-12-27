@@ -15,6 +15,7 @@
   ansible.builtin.template:
     src: docker-compose.yaml.j2
     dest: "{{ work_dir }}/docker-compose.yaml"
+    mode: "0600"
 
 - name: Register compose file directory
   community.docker.docker_compose_v2:

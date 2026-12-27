@@ -25,6 +25,7 @@ DOCUMENTATION = """
           - Passwork API access token.
           - Can also be specified using PASSWORK_TOKEN environment variable.
         type: str
+        no_log: true
         env:
           - name: PASSWORK_TOKEN
       master_key:
@@ -32,6 +33,7 @@ DOCUMENTATION = """
           - Master key.
           - Can also be specified using PASSWORK_MASTER_KEY environment variable.
         type: str
+        no_log: true
         env:
           - name: PASSWORK_MASTER_KEY
       url:

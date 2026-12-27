@@ -9,7 +9,7 @@
     shell: /bin/false
 
 - name: Install Database Management System
-  dbms_install:
+  skov.infrastructure.dbms_install:
     dbms: "{{ dbms }}"
     dbmsadmin: "{{ dbmsadmin }}"
     dbms_version: "{{ dbms_version }}"
@@ -17,8 +17,4 @@
     cleanup_sources: "{{ cleanup_sources }}"
   async: "{{ 43200 if dbms != 'postgresql' else 0 }}"
   poll: "{{ 60 if dbms != 'postgresql' else 0 }}"
-  register: dbms
-
-- name: print var
-  debug:
-    var: dbms
+  register: dbms_install_result
