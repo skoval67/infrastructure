@@ -2,7 +2,7 @@
 
 `skov.infrastructure` is an Ansible collection for multi-cloud inventory, Linux server provisioning, infrastructure service deployment, and routine system administration.
 
-The collection combines dynamic inventory plugins, lookup plugins, a custom database installation module, and reusable roles.
+The collection combines dynamic inventory plugins, lookup plugin, a custom database installation module, and reusable roles.
 
 ## Contents
 
